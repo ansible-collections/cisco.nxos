@@ -12,8 +12,14 @@
         state: gathered
       register: gathered
 
-    - name: Set the configuration to override with
+    - name: Set the configuration to override with and the commands that are expected
       ansible.builtin.set_fact:
+        flow_override_config: "{{ (flow_override | flatten(levels=1)) }}"
+        flow_override_commands:
+          - vlan configuration 3900
+          - no ip flow monitor nfm_m4 input
+          - no vlan 3902
+      vars:
         flow_override:
           - "{{ gathered.gathered | rejectattr('vlan_id', 'in', [3900, 3901, 3902]) | list }}"
           - - vlan_id: 3900
@@ -25,24 +31,33 @@
               flow_monitors:
                 - monitor: nfm_m4
 
+    - name: Preview the override in check mode, it must only change the test vlans
+      register: preview
+      check_mode: true
+      cisco.nxos.nxos_vlans:
+        config: "{{ flow_override_config }}"
+        state: overridden
+
+    - name: Assert that nothing but the test vlans would change before it is applied
+      ansible.builtin.assert:
+        that:
+          - preview.changed == true
+          - preview.commands == flow_override_commands
+        fail_msg: "overridden would change more than the test vlans: {{ preview.commands }}"
+
     - name: Override with the vlans of the device, the test vlans are the only change
       register: result
       cisco.nxos.nxos_vlans: &overridden
-        config: "{{ flow_override | flatten(levels=1) }}"
+        config: "{{ flow_override_config }}"
         state: overridden
 
     - ansible.builtin.assert:
         that:
           - result.changed == true
-          - result.commands == expected
+          - result.commands == flow_override_commands
           - (result.after | selectattr('vlan_id', 'equalto', 3900) | first).flow_monitors | default([]) | sort(attribute='monitor') | map(attribute='monitor') | list == ['nfm_m6']
           - (result.after | selectattr('vlan_id', 'equalto', 3901) | first).flow_monitors | default([]) | sort(attribute='monitor') | map(attribute='monitor') | list == ['nfm_m4']
           - result.after | selectattr('vlan_id', 'equalto', 3902) | list | length == 0
-      vars:
-        expected:
-          - vlan configuration 3900
-          - no ip flow monitor nfm_m4 input
-          - no vlan 3902
 
     - name: Idempotence - overridden
       register: result
