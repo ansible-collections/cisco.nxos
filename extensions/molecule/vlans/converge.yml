@@ -425,3 +425,148 @@
         that:
           - result_duplicate.failed == true
           - "'vlan_id 3801 is listed more than once in config' in result_duplicate.msg"
+
+- name: "Nxos_vlans — flow_monitors: gathered"
+  hosts: nxos_vlans_flow_gathered
+  gather_facts: false
+  tasks:
+    - name: Gather the vlans with flow monitors
+      register: result
+      cisco.nxos.nxos_vlans:
+        state: gathered
+    - name: Assert the flow monitors
+      ansible.builtin.assert:
+        that:
+          - result.changed == false
+          - (result.gathered | selectattr('vlan_id', 'equalto', 3) | first).flow_monitors | sort(attribute='monitor') == expected_3
+          - (result.gathered | selectattr('vlan_id', 'equalto', 4) | first).flow_monitors == expected_4
+          - (result.gathered | selectattr('vlan_id', 'equalto', 1) | first).flow_monitors is not defined
+      vars:
+        expected_3:
+          - monitor: MON4
+            protocol: ipv4
+          - monitor: MON6
+            protocol: ipv6
+        expected_4:
+          - monitor: MON4
+            protocol: ipv4
+
+- name: "Nxos_vlans — flow_monitors: merged"
+  hosts: nxos_vlans_flow_merged
+  gather_facts: false
+  tasks:
+    - name: Run nxos_vlans merged with flow_monitors
+      register: result
+      cisco.nxos.nxos_vlans: &flow_merged
+        config:
+          - vlan_id: 3
+            name: test-vlan3
+            flow_monitors:
+              - monitor: MON4
+              - monitor: MON6
+                protocol: ipv6
+          - vlan_id: 4
+            flow_monitors:
+              - monitor: MON4
+              - monitor: MON6
+                protocol: ipv6
+        state: merged
+    - name: Assert that only the missing monitor is added
+      ansible.builtin.assert:
+        that:
+          - result.changed == true
+          - result.commands == ['vlan configuration 4', 'ipv6 flow monitor MON6 input']
+    - name: Idempotent re-run (merged flow_monitors)
+      register: idempotent_result
+      cisco.nxos.nxos_vlans: *flow_merged
+    - name: Assert idempotent (merged flow_monitors)
+      ansible.builtin.assert:
+        that:
+          - idempotent_result.changed == false
+          - idempotent_result.commands | length == 0
+
+- name: "Nxos_vlans — flow_monitors: replaced"
+  hosts: nxos_vlans_flow_replaced
+  gather_facts: false
+  tasks:
+    - name: Run nxos_vlans replaced with flow_monitors
+      register: result
+      cisco.nxos.nxos_vlans: &flow_replaced
+        config:
+          - vlan_id: 3
+            name: test-vlan3
+            flow_monitors:
+              - monitor: MON4
+        state: replaced
+    - name: Assert that the monitor that is not given is removed
+      ansible.builtin.assert:
+        that:
+          - result.changed == true
+          - result.commands == ['vlan configuration 3', 'no ipv6 flow monitor MON6 input']
+    - name: Idempotent re-run (replaced flow_monitors)
+      register: idempotent_result
+      cisco.nxos.nxos_vlans: *flow_replaced
+    - name: Assert idempotent (replaced flow_monitors)
+      ansible.builtin.assert:
+        that:
+          - idempotent_result.changed == false
+          - idempotent_result.commands | length == 0
+
+- name: "Nxos_vlans — flow_monitors: overridden"
+  hosts: nxos_vlans_flow_overridden
+  gather_facts: false
+  tasks:
+    - name: Run nxos_vlans overridden with flow_monitors
+      register: result
+      cisco.nxos.nxos_vlans: &flow_overridden
+        config:
+          - vlan_id: 1
+          - vlan_id: 3
+            name: test-vlan3
+            flow_monitors:
+              - monitor: MON4
+        state: overridden
+    - name: Assert that the monitors are removed before the vlan
+      ansible.builtin.assert:
+        that:
+          - result.changed == true
+          - result.commands == expected
+      vars:
+        expected:
+          - vlan configuration 3
+          - no ipv6 flow monitor MON6 input
+          - vlan configuration 4
+          - no ip flow monitor MON4 input
+          - no vlan 4
+    - name: Idempotent re-run (overridden flow_monitors)
+      register: idempotent_result
+      cisco.nxos.nxos_vlans: *flow_overridden
+    - name: Assert idempotent (overridden flow_monitors)
+      ansible.builtin.assert:
+        that:
+          - idempotent_result.changed == false
+          - idempotent_result.commands | length == 0
+
+- name: "Nxos_vlans — flow_monitors: deleted"
+  hosts: nxos_vlans_flow_deleted
+  gather_facts: false
+  tasks:
+    - name: Run nxos_vlans deleted with flow_monitors
+      register: result
+      cisco.nxos.nxos_vlans: &flow_deleted
+        config:
+          - vlan_id: 4
+        state: deleted
+    - name: Assert that the monitors are removed before the vlan
+      ansible.builtin.assert:
+        that:
+          - result.changed == true
+          - result.commands == ['vlan configuration 4', 'no ip flow monitor MON4 input', 'no vlan 4']
+    - name: Idempotent re-run (deleted flow_monitors)
+      register: idempotent_result
+      cisco.nxos.nxos_vlans: *flow_deleted
+    - name: Assert idempotent (deleted flow_monitors)
+      ansible.builtin.assert:
+        that:
+          - idempotent_result.changed == false
+          - idempotent_result.commands | length == 0
