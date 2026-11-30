@@ -21,7 +21,9 @@
         that:
           - result.changed == true
           - result.commands == expected
-          - (result.after | selectattr('vlan_id', 'equalto', 3900) | first).flow_monitors | default([]) | sort(attribute='monitor') | map(attribute='monitor') | list == ['nfm_m4b']
+          - >-
+            (result.after | selectattr('vlan_id', 'equalto', 3900) | first).flow_monitors | default([])
+            | sort(attribute='monitor') | map(attribute='monitor') | list == ['nfm_m4b']
       vars:
         expected:
           - vlan configuration 3900

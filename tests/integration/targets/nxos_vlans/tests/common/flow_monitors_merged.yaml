@@ -25,9 +25,15 @@
           - result.changed == true
           - result.commands == expected
           - result.before | selectattr('vlan_id', 'equalto', 3900) | map(attribute='flow_monitors') | first | length == 2
-          - (result.after | selectattr('vlan_id', 'equalto', 3900) | first).flow_monitors | default([]) | sort(attribute='monitor') | map(attribute='monitor') | list == ['nfm_m4b', 'nfm_m6']
-          - (result.after | selectattr('vlan_id', 'equalto', 3901) | first).flow_monitors | default([]) | sort(attribute='monitor') | map(attribute='monitor') | list == ['nfm_m4']
-          - (result.after | selectattr('vlan_id', 'equalto', 3902) | first).flow_monitors | default([]) | sort(attribute='monitor') | map(attribute='monitor') | list == ['nfm_m6']
+          - >-
+            (result.after | selectattr('vlan_id', 'equalto', 3900) | first).flow_monitors | default([])
+            | sort(attribute='monitor') | map(attribute='monitor') | list == ['nfm_m4b', 'nfm_m6']
+          - >-
+            (result.after | selectattr('vlan_id', 'equalto', 3901) | first).flow_monitors | default([])
+            | sort(attribute='monitor') | map(attribute='monitor') | list == ['nfm_m4']
+          - >-
+            (result.after | selectattr('vlan_id', 'equalto', 3902) | first).flow_monitors | default([])
+            | sort(attribute='monitor') | map(attribute='monitor') | list == ['nfm_m6']
       vars:
         expected:
           - vlan configuration 3900
