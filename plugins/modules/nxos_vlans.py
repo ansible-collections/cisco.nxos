@@ -42,6 +42,10 @@ notes:
 - Tested against NXOS 7.3.(0)D1(1) on VIRL
 - Tested against NX-OS 10.6(4) on N9K-C93180YC-FX
 - Unsupported for Cisco MDS
+- I(flow_monitors) needs C(feature netflow) and only supports C(input), egress NetFlow needs the C(egr-netflow) TCAM region.
+  A monitor applied to a VLAN cannot also be applied to an L3 interface.
+- I(flow_monitors) only manages the C(ip flow monitor) and C(ipv6 flow monitor) lines of C(vlan configuration).
+  C(nxos_igmp_snooping) removes the whole block with I(state) C(deleted) or C(overridden), including these lines.
 options:
   running_config:
     description:
@@ -51,6 +55,7 @@ options:
       | section ^vlan) and, optionally, B(show running-config | include nve-overlay)
       in order and delimited by a line.
     - The output of the last command is only needed to parse the I(nve_overlay) option.
+    - The flow monitors are read from the C(vlan configuration) blocks in the output of B(show running-config | section ^vlan).
     - The state I(parsed) reads the configuration from C(running_config) option and
       transforms it into Ansible structured data as per the resource module's argspec
       and the value is then returned in the I(parsed) key within the result.
@@ -93,6 +98,26 @@ options:
         description:
         - The Virtual Network Identifier (VNI) ID that is mapped to the VLAN.
         type: int
+      flow_monitors:
+        description:
+        - The NetFlow monitors applied to the VLAN in input direction (C(vlan configuration)).
+        - The device accepts one monitor for each protocol, a monitor that replaces another one is applied after the old one is removed.
+        - With I(state) C(replaced) or C(overridden) the monitors that are not given are removed.
+        type: list
+        elements: dict
+        version_added: 14.1.0
+        suboptions:
+          monitor:
+            description: The name of the flow monitor, it needs an exporter.
+            type: str
+            required: true
+          protocol:
+            description: The protocol of the monitor, C(ip flow monitor) or C(ipv6 flow monitor).
+            type: str
+            choices:
+            - ipv4
+            - ipv6
+            default: ipv4
       nve_overlay:
         description:
         - Mark the VLAN as an NVE overlay VLAN, for example the L3 VNI VLAN of a VRF
@@ -180,6 +205,36 @@ EXAMPLES = """
 #   name L3VNI_TENANT1
 #   vn-segment 50001
 # system vlan nve-overlay id 3801
+
+
+# Using merged to apply a flow monitor to a vlan
+
+# Before state:
+# -------------
+# vlan 100
+
+- name: Apply flow monitors to the vlan.
+  cisco.nxos.nxos_vlans:
+    config:
+      - vlan_id: 100
+        flow_monitors:
+          - monitor: MONITOR_V4
+          - monitor: MONITOR_V6
+            protocol: ipv6
+    state: merged
+
+# Commands sent:
+# --------------
+# vlan configuration 100
+# ip flow monitor MONITOR_V4 input
+# ipv6 flow monitor MONITOR_V6 input
+
+# After state:
+# ------------
+# vlan 100
+# vlan configuration 100
+#   ip flow monitor MONITOR_V4 input
+#   ipv6 flow monitor MONITOR_V6 input
 
 
 # Using replaced

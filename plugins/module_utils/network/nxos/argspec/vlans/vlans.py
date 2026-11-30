@@ -25,6 +25,7 @@
 """
 The arg spec for the nxos_vlans module
 """
+
 from __future__ import absolute_import, division, print_function
 
 
@@ -40,6 +41,18 @@ class VlansArgs(object):
             "elements": "dict",
             "options": {
                 "enabled": {"type": "bool"},
+                "flow_monitors": {
+                    "elements": "dict",
+                    "options": {
+                        "monitor": {"required": True, "type": "str"},
+                        "protocol": {
+                            "choices": ["ipv4", "ipv6"],
+                            "default": "ipv4",
+                            "type": "str",
+                        },
+                    },
+                    "type": "list",
+                },
                 "mapped_vni": {"type": "int"},
                 "mode": {"choices": ["ce", "fabricpath"], "type": "str"},
                 "name": {"type": "str"},

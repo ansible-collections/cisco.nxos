@@ -163,6 +163,12 @@ class Vlans(ConfigBase):
                 )
             seen.add(w["vlan_id"])
 
+        # the flow monitors are lines of the `vlan configuration` block, they are handled apart
+        want_flows = self._flows(want, strict=True)
+        have_flows = self._flows(have, strict=False)
+        want = self._without_flows(want)
+        have = self._without_flows(have)
+
         commands = list()
         if state == "overridden":
             commands.extend(self._state_overridden(want, have))
@@ -175,7 +181,91 @@ class Vlans(ConfigBase):
                 elif state == "replaced":
                     commands.extend(self._state_replaced(w, have))
 
-        return commands
+        removes, adds = self._flow_commands(state, want, want_flows, have, have_flows)
+        existing = [vlan["vlan_id"] for vlan in have]
+        add_commands = []
+        for vlan_id, lines in adds:
+            # the block of a vlan that does not exist is not read back, the vlan is created
+            if vlan_id not in existing and "vlan %s" % vlan_id not in commands:
+                add_commands.append("vlan %s" % vlan_id)
+            add_commands.extend(["vlan configuration %s" % vlan_id] + lines)
+        return removes + commands + add_commands
+
+    # flow monitors
+
+    def _flows(self, vlans, strict):
+        """{vlan id: {protocol: monitor}}, the monitors of the playbook are validated."""
+        flows = {}
+        for vlan in vlans:
+            current = {}
+            for entry in vlan.get("flow_monitors") or []:
+                protocol = entry.get("protocol") or "ipv4"
+                monitor = entry.get("monitor")
+                if strict and not monitor:
+                    self._module.fail_json(
+                        msg="vlan {0}: the flow monitor needs a name".format(vlan["vlan_id"]),
+                    )
+                if current.get(protocol, monitor) != monitor and strict:
+                    self._module.fail_json(
+                        msg="vlan {0}: only one {1} flow monitor can be applied, got {2} and {3}".format(
+                            vlan["vlan_id"],
+                            protocol,
+                            current[protocol],
+                            monitor,
+                        ),
+                    )
+                current.setdefault(protocol, monitor)
+            if current:
+                flows[vlan["vlan_id"]] = current
+        return flows
+
+    @staticmethod
+    def _without_flows(vlans):
+        return [{k: v for k, v in vlan.items() if k != "flow_monitors"} for vlan in vlans]
+
+    def _flow_commands(self, state, want, want_flows, have, have_flows):
+        """The commands of the `vlan configuration` blocks: what is removed comes before the
+        commands of the vlans (the vlan is removed after it), what is added comes after them.
+        Only the flow monitor lines are touched, never the block, it holds other settings.
+        """
+        removes, adds = [], []
+        listed = [vlan["vlan_id"] for vlan in want]
+        if state == "deleted":
+            targets = listed if want else [vlan["vlan_id"] for vlan in have]
+            missing = [vlan_id for vlan_id in listed if vlan_id not in [h["vlan_id"] for h in have]]
+            if missing:
+                self._module.warn(
+                    "vlans {0} do not exist on the device, nothing is deleted for them".format(
+                        ", ".join(str(vlan_id) for vlan_id in missing),
+                    ),
+                )
+            desired = dict((vlan_id, {}) for vlan_id in targets)
+        elif state == "merged" or state == "rendered":
+            desired = dict((vlan_id, None) for vlan_id in listed)
+        else:
+            desired = dict((vlan_id, want_flows.get(vlan_id, {})) for vlan_id in listed)
+            if state == "overridden":
+                for vlan in have:
+                    desired.setdefault(vlan["vlan_id"], {})
+        for vlan_id, wanted in desired.items():
+            current = have_flows.get(vlan_id, {})
+            if wanted is None:
+                # merged: what is not given is kept
+                wanted = dict(current, **want_flows.get(vlan_id, {}))
+            gone = [(p, m) for p, m in sorted(current.items()) if wanted.get(p) != m]
+            new = [(p, m) for p, m in sorted(wanted.items()) if current.get(p) != m]
+            header = "vlan configuration {0}".format(vlan_id)
+            if gone:
+                removes.append(header)
+                removes.extend(self._flow_line(p, m, True) for p, m in gone)
+            if new:
+                adds.append((vlan_id, [self._flow_line(p, m, False) for p, m in new]))
+        return removes, adds
+
+    @staticmethod
+    def _flow_line(protocol, monitor, remove):
+        line = "{0} flow monitor {1} input".format("ipv6" if protocol == "ipv6" else "ip", monitor)
+        return "no " + line if remove else line
 
     def remove_default_states(self, obj):
         """Removes non-empty but default states from the obj."""
