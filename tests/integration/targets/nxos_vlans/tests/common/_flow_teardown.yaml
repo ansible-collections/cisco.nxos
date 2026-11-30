@@ -1,0 +1,42 @@
+---
+# Only what the flow tests created is removed, nothing else on the device is touched.
+- name: Remove the flow monitors and the test vlans
+  when: flow_supported | default(false)
+  cisco.nxos.nxos_config:
+    lines: "{{ item.lines }}"
+    parents: "{{ item.parents | default(omit) }}"
+  loop:
+    - parents: vlan configuration 3900
+      lines:
+        - no ip flow monitor nfm_m4 input
+        - no ip flow monitor nfm_m4b input
+        - no ipv6 flow monitor nfm_m6 input
+    - parents: vlan configuration 3901
+      lines:
+        - no ip flow monitor nfm_m4 input
+        - no ip flow monitor nfm_m4b input
+        - no ipv6 flow monitor nfm_m6 input
+    - parents: vlan configuration 3902
+      lines:
+        - no ip flow monitor nfm_m4 input
+        - no ip flow monitor nfm_m4b input
+        - no ipv6 flow monitor nfm_m6 input
+    - lines:
+        - no vlan configuration 3900-3902
+        - no vlan 3900-3902
+        - no flow monitor nfm_m4
+        - no flow monitor nfm_m4b
+        - no flow monitor nfm_m6
+        - no flow exporter nfm_exp
+  ignore_errors: true
+  vars:
+    ansible_connection: ansible.netcommon.network_cli
+
+- name: Disable 'feature netflow' when the tests enabled it
+  when: flow_supported | default(false) and flow_feature is changed
+  cisco.nxos.nxos_feature:
+    feature: netflow
+    state: disabled
+  ignore_errors: true
+  vars:
+    ansible_connection: ansible.netcommon.network_cli

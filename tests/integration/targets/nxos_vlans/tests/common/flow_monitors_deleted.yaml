@@ -1,0 +1,42 @@
+---
+- ansible.builtin.debug:
+    msg: Start nxos_vlans flow_monitors deleted integration tests connection={{ ansible_connection }}
+
+- ansible.builtin.include_tasks: _flow_setup.yaml
+
+- block:
+    - ansible.builtin.include_tasks: _flow_populate.yaml
+
+    - name: Delete two vlans, their flow monitors are removed first
+      register: result
+      cisco.nxos.nxos_vlans: &deleted
+        config:
+          - vlan_id: 3900
+          - vlan_id: 3902
+        state: deleted
+
+    - ansible.builtin.assert:
+        that:
+          - result.changed == true
+          - result.commands == expected
+          - result.after | selectattr('vlan_id', 'in', [3900, 3902]) | list | length == 0
+          - (result.after | selectattr('vlan_id', 'equalto', 3901) | first).flow_monitors | default([]) | sort(attribute='monitor') | map(attribute='monitor') | list == ['nfm_m4']
+      vars:
+        expected:
+          - vlan configuration 3900
+          - no ip flow monitor nfm_m4 input
+          - no ipv6 flow monitor nfm_m6 input
+          - no vlan 3900
+          - no vlan 3902
+
+    - name: Idempotence - deleted
+      register: result
+      cisco.nxos.nxos_vlans: *deleted
+
+    - ansible.builtin.assert:
+        that:
+          - result.changed == false
+          - result.commands | length == 0
+
+  always:
+    - ansible.builtin.include_tasks: _flow_teardown.yaml

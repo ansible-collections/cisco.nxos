@@ -1,0 +1,27 @@
+---
+- ansible.builtin.debug:
+    msg: Start nxos_vlans flow_monitors rendered integration tests connection={{ ansible_connection }}
+
+- name: Render the flow monitors without connecting to the device
+  register: result
+  cisco.nxos.nxos_vlans:
+    config:
+      - vlan_id: 3905
+        name: flow3905
+        flow_monitors:
+          - monitor: nfm_m4
+          - monitor: nfm_m6
+            protocol: ipv6
+    state: rendered
+
+- ansible.builtin.assert:
+    that:
+      - result.changed == false
+      - result.rendered == expected
+  vars:
+    expected:
+      - vlan 3905
+      - name flow3905
+      - vlan configuration 3905
+      - ip flow monitor nfm_m4 input
+      - ipv6 flow monitor nfm_m6 input

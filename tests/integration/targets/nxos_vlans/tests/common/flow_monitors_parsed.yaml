@@ -1,0 +1,21 @@
+---
+- ansible.builtin.debug:
+    msg: Start nxos_vlans flow_monitors parsed integration tests connection={{ ansible_connection }}
+
+- name: Parse the flow monitors of an externally provided configuration
+  register: result
+  cisco.nxos.nxos_vlans:
+    running_config: "{{ lookup('file', '{{ role_path }}/fixtures/flow_monitors_parsed.cfg') }}"
+    state: parsed
+
+- ansible.builtin.assert:
+    that:
+      - result.changed == false
+      - (result.parsed | selectattr('vlan_id', 'equalto', 3900) | first).flow_monitors | sort(attribute='monitor') == expected
+      - (result.parsed | selectattr('vlan_id', 'equalto', 3901) | first).flow_monitors is not defined
+  vars:
+    expected:
+      - monitor: nfm_m4
+        protocol: ipv4
+      - monitor: nfm_m6
+        protocol: ipv6

@@ -1,0 +1,62 @@
+---
+# NetFlow needs 'feature netflow', a platform without it makes the flow monitor tests skip.
+- name: Enable 'feature netflow'
+  cisco.nxos.nxos_feature:
+    feature: netflow
+    state: enabled
+  register: flow_feature
+  ignore_errors: true
+  vars:
+    ansible_connection: ansible.netcommon.network_cli
+
+- name: Note whether the flow monitor tests run
+  ansible.builtin.set_fact:
+    flow_supported: "{{ flow_feature is not failed }}"
+
+- name: Skip the flow monitor tests
+  ansible.builtin.debug:
+    msg: "Skipping the nxos_vlans flow_monitors tests: 'feature netflow' cannot be enabled on this platform."
+  when: not flow_supported
+
+- name: Create the flow exporter, monitors and vlans
+  when: flow_supported
+  cisco.nxos.nxos_config:
+    lines: "{{ item.lines }}"
+    parents: "{{ item.parents | default(omit) }}"
+  loop:
+    - parents: flow exporter nfm_exp
+      lines:
+        - destination 192.0.2.99
+    - parents: flow monitor nfm_m4
+      lines:
+        - record netflow-original
+        - exporter nfm_exp
+    - parents: flow monitor nfm_m4b
+      lines:
+        - record netflow-original
+        - exporter nfm_exp
+    - parents: flow monitor nfm_m6
+      lines:
+        - record netflow ipv6 original-input
+        - exporter nfm_exp
+    - lines:
+        - vlan 3900
+        - vlan 3901
+        - vlan 3902
+    - parents: vlan 3900
+      lines:
+        - name flow3900
+  vars:
+    ansible_connection: ansible.netcommon.network_cli
+
+- name: Start without flow monitors on the test vlans
+  when: flow_supported
+  cisco.nxos.nxos_config:
+    parents: "vlan configuration {{ item }}"
+    lines:
+      - no ip flow monitor nfm_m4 input
+      - no ip flow monitor nfm_m4b input
+      - no ipv6 flow monitor nfm_m6 input
+  loop: [3900, 3901, 3902]
+  vars:
+    ansible_connection: ansible.netcommon.network_cli

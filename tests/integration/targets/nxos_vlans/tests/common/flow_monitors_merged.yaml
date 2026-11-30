@@ -1,0 +1,50 @@
+---
+- ansible.builtin.debug:
+    msg: Start nxos_vlans flow_monitors merged integration tests connection={{ ansible_connection }}
+
+- ansible.builtin.include_tasks: _flow_setup.yaml
+
+- block:
+    - ansible.builtin.include_tasks: _flow_populate.yaml
+
+    - name: Merge flow monitors, a monitor of the same protocol is replaced
+      register: result
+      cisco.nxos.nxos_vlans: &merged
+        config:
+          - vlan_id: 3900
+            flow_monitors:
+              - monitor: nfm_m4b
+          - vlan_id: 3902
+            flow_monitors:
+              - monitor: nfm_m6
+                protocol: ipv6
+        state: merged
+
+    - ansible.builtin.assert:
+        that:
+          - result.changed == true
+          - result.commands == expected
+          - result.before | selectattr('vlan_id', 'equalto', 3900) | map(attribute='flow_monitors') | first | length == 2
+          - (result.after | selectattr('vlan_id', 'equalto', 3900) | first).flow_monitors | default([]) | sort(attribute='monitor') | map(attribute='monitor') | list == ['nfm_m4b', 'nfm_m6']
+          - (result.after | selectattr('vlan_id', 'equalto', 3901) | first).flow_monitors | default([]) | sort(attribute='monitor') | map(attribute='monitor') | list == ['nfm_m4']
+          - (result.after | selectattr('vlan_id', 'equalto', 3902) | first).flow_monitors | default([]) | sort(attribute='monitor') | map(attribute='monitor') | list == ['nfm_m6']
+      vars:
+        expected:
+          - vlan configuration 3900
+          - no ip flow monitor nfm_m4 input
+          - vlan configuration 3900
+          - ip flow monitor nfm_m4b input
+          - vlan configuration 3902
+          - ipv6 flow monitor nfm_m6 input
+
+    - name: Idempotence - merged
+      register: result
+      cisco.nxos.nxos_vlans: *merged
+
+    - ansible.builtin.assert:
+        that:
+          - result.changed == false
+          - result.commands | length == 0
+
+  always:
+    - ansible.builtin.include_tasks: _flow_teardown.yaml
