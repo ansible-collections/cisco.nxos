@@ -719,19 +719,86 @@ class TestNxosInterfacesModule(TestNxosModule):
             ],
         )
         result = self.execute_module(changed=True)
+        # The admin state comes after the mode, a change between L2 and L3 resets it
         self.assertEqual(
-            sorted(result["commands"]),
-            sorted(
+            result["commands"],
+            [
+                "interface Ethernet1/42",
+                "no switchport",
+                "no shutdown",
+                "interface Ethernet1/44",
+                "switchport",
+                "no shutdown",
+            ],
+        )
+
+    def test_admin_state_when_the_mode_changes_and_the_admin_state_line_exists(self):
+        # The interface has an explicit 'no shutdown' or 'shutdown' line. A change between
+        # L2 and L3 resets it all the same, so the command is sent after the mode command
+        # in every direction and state.
+        running_config = dedent(
+            """\
+          interface Ethernet1/42
+            switchport
+            no shutdown
+          interface Ethernet1/44
+            no switchport
+            no shutdown
+          interface Ethernet1/45
+            switchport
+            shutdown
+        """,
+        )
+        config = [
+            dict(name="Ethernet1/42", mode="layer3", enabled=True),
+            dict(name="Ethernet1/44", mode="layer2", enabled=True),
+            dict(name="Ethernet1/45", mode="layer3", enabled=False),
+        ]
+        for state in ("merged", "replaced"):
+            self._admin_state_playbook({}, config, state)
+            self.execute_show_command.return_value = running_config
+            result = self.execute_module(changed=True)
+            self.assertEqual(
+                result["commands"],
                 [
                     "interface Ethernet1/42",
-                    "no shutdown",
                     "no switchport",
-                    "interface Ethernet1/44",
                     "no shutdown",
+                    "interface Ethernet1/44",
                     "switchport",
+                    "no shutdown",
+                    "interface Ethernet1/45",
+                    "no switchport",
+                    "shutdown",
                 ],
-            ),
+            )
+        self.get_admin_states.assert_not_called()
+
+    def test_admin_state_is_kept_when_the_mode_does_not_change(self):
+        # Same interfaces, the mode is already the wanted one: the explicit admin state line
+        # is the admin state and nothing is sent.
+        self._admin_state_playbook(
+            {},
+            [
+                dict(name="Ethernet1/42", mode="layer2", enabled=True),
+                dict(name="Ethernet1/44", mode="layer3", enabled=True),
+                dict(name="Ethernet1/45", mode="layer2", enabled=False),
+            ],
         )
+        self.execute_show_command.return_value = dedent(
+            """\
+          interface Ethernet1/42
+            switchport
+            no shutdown
+          interface Ethernet1/44
+            no switchport
+            no shutdown
+          interface Ethernet1/45
+            switchport
+            shutdown
+        """,
+        )
+        self.execute_module(changed=False)
 
     def test_parse_admin_states(self):
         data = dedent(
@@ -948,7 +1015,7 @@ class TestNxosInterfacesModule(TestNxosModule):
         result = self.execute_module(changed=True)
         self.assertEqual(
             result["commands"],
-            ["interface Ethernet1/17", "shutdown", "no switchport"],
+            ["interface Ethernet1/17", "no switchport", "shutdown"],
         )
         self._all_types_playbook(self.ALL_TYPES_STATES, None, "deleted")
         result = self.execute_module(changed=True)

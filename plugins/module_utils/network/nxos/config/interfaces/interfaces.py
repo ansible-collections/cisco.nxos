@@ -212,8 +212,10 @@ class Interfaces(ResourceModule):
         :rtype: bool
         :returns: True (up), False (shut) or None (unknown)
         """
+        if not have or self._changes_mode(want, have):
+            return None
         enabled = have.get("enabled")
-        if enabled is None and have and not self._changes_mode(want, have):
+        if enabled is None:
             name = have.get("name", "")
             enabled = self.get_admin_states().get(name.lower())
             if enabled is None and self._is_up_by_default(name):
@@ -228,19 +230,6 @@ class Interfaces(ResourceModule):
         """
         begin = len(self.commands)
         self.compare(parsers=self.parsers, want=want, have=have)
-
-        # Handle the 'enabled' state separately
-        want_enabled = want.get("enabled")
-        if want_enabled is not None:
-            if want_enabled != self._admin_state(want, have):
-                self.addcmd(want, "enabled", want_enabled)
-        elif not want and self.state in ["overridden", "deleted"]:
-            # An interface that is not in the configuration (overridden) or that is deleted is
-            # only shut when its running config shows 'no shutdown', one that shows 'shutdown'
-            # is shut already and must not get the command on every run. Its admin state is not
-            # read from the 'all' view here, only the interfaces of the configuration use that.
-            if have.get("enabled"):
-                self.addcmd(have, "enabled", False)
 
         # Handle the 'mode' state separately
         want_mode = want.get("mode")
@@ -270,6 +259,21 @@ class Interfaces(ResourceModule):
             if have.get("mode") and have_mode != self.defaults.get("default_mode"):
                 no_cmd = True if self.defaults.get("default_mode") == "layer3" else False
                 self.addcmd(have, "mode", no_cmd)
+
+        # The admin state is handled after the mode: a change between L2 and L3 resets the admin
+        # state to the default of the new mode, so the command has to come after it.
+        # Handle the 'enabled' state separately
+        want_enabled = want.get("enabled")
+        if want_enabled is not None:
+            if want_enabled != self._admin_state(want, have):
+                self.addcmd(want, "enabled", want_enabled)
+        elif not want and self.state in ["overridden", "deleted"]:
+            # An interface that is not in the configuration (overridden) or that is deleted is
+            # only shut when its running config shows 'no shutdown', one that shows 'shutdown'
+            # is shut already and must not get the command on every run. Its admin state is not
+            # read from the 'all' view here, only the interfaces of the configuration use that.
+            if have.get("enabled"):
+                self.addcmd(have, "enabled", False)
 
         # Handle 'negotiate_auto' separately because its default (enabled) does not
         # appear in running-config; only 'no negotiate auto' appears when disabled.
