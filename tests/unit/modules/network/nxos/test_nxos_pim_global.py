@@ -490,6 +490,16 @@ class TestNxosPimGlobalModule(TestNxosModule):
             },
         )
 
+    def test_nxos_pim_global_parsed_crlf_line_endings(self):
+        """Test that the lines of a device that ends them with CRLF are parsed and gathered."""
+
+        running = RUNNING.replace("\n", "\r\n")
+        set_module_args({"running_config": running, "state": "parsed"})
+        result = self.execute_module(changed=False)
+        self.assertEqual(result["parsed"], RUNNING_CONFIG)
+        # the same text is idempotent as the existing configuration
+        self._run({"config": RUNNING_CONFIG, "state": "merged"}, have=running, changed=False)
+
     def test_nxos_pim_global_parsed_ignores_rp_with_other_keywords(self):
         """Test that a static RP line with a keyword other than the supported ones is not parsed."""
 

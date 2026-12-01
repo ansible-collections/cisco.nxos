@@ -24,7 +24,7 @@ author:
 notes:
   - Tested against NX-OS 10.6(4) on N9K-C93180YC-FX.
   - Unsupported for Cisco MDS.
-  - The feature C(pim) must be enabled, for example with M(cisco.nxos.nxos_feature).
+  - The feature C(pim) must be enabled, for example with C(cisco.nxos.nxos_feature).
   - The configuration of the PIM interfaces (C(ip pim sparse-mode)) and of the VRFs is not managed.
   - NX-OS replaces the default SSM range C(232.0.0.0/8) when another range is configured. Add
     C(232.0.0.0/8) to I(ssm_range) to keep it. The default is not displayed in the running configuration
@@ -34,7 +34,7 @@ notes:
   - A static RP line with a keyword other than C(group-list), C(prefix-list), C(route-map) and C(bidir)
     is not recognised. I(gathered) and I(parsed) do not return it, and I(replaced), I(overridden) and
     I(deleted) do not remove it.
-  - M(cisco.nxos.nxos_pim) and M(cisco.nxos.nxos_pim_rp_address) manage a part of the same
+  - C(cisco.nxos.nxos_pim) and C(cisco.nxos.nxos_pim_rp_address) manage a part of the same
     configuration. Prefer this module for declarative management, including I(replaced),
     I(overridden) and I(gathered). Do not manage the same settings with both in one play.
 options:
