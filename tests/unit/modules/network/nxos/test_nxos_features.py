@@ -619,3 +619,13 @@ class TestNxosFeaturesModule(TestNxosModule):
         )
         result = self.execute_module(changed=False)
         self.assertEqual(result["parsed"], RUNNING_CONFIG)
+
+    def test_nxos_features_crlf_and_trailing_spaces(self):
+        """Test that CRLF line endings and trailing spaces do not change the facts."""
+
+        crlf = RUNNING.replace("\n", " \r\n")
+        result = self._run({"state": "gathered"}, have=crlf, changed=False)
+        self.assertEqual(result["gathered"], RUNNING_CONFIG)
+        set_module_args({"running_config": crlf, "state": "parsed"})
+        result = self.execute_module(changed=False)
+        self.assertEqual(result["parsed"], RUNNING_CONFIG)

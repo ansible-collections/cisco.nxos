@@ -24,36 +24,20 @@ author:
 notes:
   - Tested against NX-OS 10.6(4) on N9K-C93180YC-FX.
   - Unsupported for Cisco MDS.
-  - B(Disabling a feature removes all configuration that depends on it.) Disabling C(bgp) removes
-    the BGP configuration, disabling C(interface-vlan) removes the SVIs. A feature that provides the
-    access to the device, for example C(ssh), C(tacacs+) or C(nxapi), can lock you out. Use the check mode
-    before I(overridden) and I(deleted).
-  - The module reads the C(feature) and C(no feature) lines of C(show running-config all). The plain
-    running configuration hides the features that are enabled by default, for example C(ssh).
-    The device lists only the features that have such a line, so I(gathered) does not return every feature
-    of C(show feature). The names of C(show feature) are internal and differ from the names of the
-    commands, for example C(nve) for C(feature nv overlay) and C(vnseg_vlan) for
-    C(feature vn-segment-vlan-based), so they cannot be used.
-  - The names are the ones of the C(feature) command, exactly as they are written in the
-    configuration, for example C(nv overlay), C(vn-segment-vlan-based), C(tacacs+) or
-    C(password encryption aes). The set of features depends on the platform and the license,
-    so the names are not restricted.
-  - A feature is either enabled or disabled, so I(merged) and I(replaced) behave the same.
-  - Some features are enabled by default, for example C(ssh) (see the Cisco NX-OS security configuration
-    guide, by default the SSH server is enabled). They only show in C(show running-config all), not
-    in the plain running configuration. The states I(overridden) and I(deleted) without I(config) return
-    the features to their default, so they only disable the features that have a C(feature) line in the
-    plain running configuration, and leave the features that are enabled by default alone. List such a
-    feature with I(enabled) false to disable it, with any state that applies I(config).
-  - For I(overridden) and I(deleted) without I(config) the module also reads
-    C(show running-config | include '^feature'), in addition to the C(all) view that I(gathered) uses.
-    The C(all) view is slower on a large chassis. The module was tested over C(network_cli) only.
-  - The commands that enable a feature are sent in the order of I(config), the commands that disable a
-    feature after them and in the reverse order of I(config). List a feature before the features that
-    depend on it, for example C(nv overlay) before C(vn-segment-vlan-based), and they are enabled and
-    disabled in a valid order.
+  - B(Disabling a feature removes all configuration that depends on it.) Disabling C(bgp) removes the BGP
+    configuration. A feature that gives access to the device, for example C(ssh), C(tacacs+) or C(nxapi),
+    can lock you out. Use the check mode before I(overridden) and I(deleted).
+  - The names are the ones of the C(feature) command, for example C(nv overlay) or C(vn-segment-vlan-based),
+    not the ones of C(show feature).
+  - The module reads C(show running-config all), so I(gathered) returns the features that have a C(feature)
+    or C(no feature) line.
+  - Features that are enabled by default, for example C(ssh), only show in that view. I(overridden) and
+    I(deleted) without I(config) leave them alone, list them with I(enabled) false to disable them.
+  - Features are enabled in the order of I(config) and disabled in the reverse order, list a feature before
+    the features that depend on it.
   - The feature sets (C(install feature-set) and C(feature-set)) are not managed.
-  - M(cisco.nxos.nxos_feature) manages one feature per task and stays available.
+  - This module works with connection C(network_cli) and C(httpapi).
+  - The I(parsed) state reads configuration from C(running_config) and does not connect to the device.
 options:
   config:
     description: The features.

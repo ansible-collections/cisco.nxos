@@ -145,15 +145,14 @@ Notes
 .. note::
    - Tested against NX-OS 10.6(4) on N9K-C93180YC-FX.
    - Unsupported for Cisco MDS.
-   - **Disabling a feature removes all configuration that depends on it.** Disabling ``bgp`` removes the BGP configuration, disabling ``interface-vlan`` removes the SVIs. A feature that provides the access to the device, for example ``ssh``, ``tacacs+`` or ``nxapi``, can lock you out. Use the check mode before *overridden* and *deleted*.
-   - The module reads the ``feature`` and ``no feature`` lines of ``show running-config all``. The plain running configuration hides the features that are enabled by default, for example ``ssh``. The device lists only the features that have such a line, so *gathered* does not return every feature of ``show feature``. The names of ``show feature`` are internal and differ from the names of the commands, for example ``nve`` for ``feature nv overlay`` and ``vnseg_vlan`` for ``feature vn-segment-vlan-based``, so they cannot be used.
-   - The names are the ones of the ``feature`` command, exactly as they are written in the configuration, for example ``nv overlay``, ``vn-segment-vlan-based``, ``tacacs+`` or ``password encryption aes``. The set of features depends on the platform and the license, so the names are not restricted.
-   - A feature is either enabled or disabled, so *merged* and *replaced* behave the same.
-   - Some features are enabled by default, for example ``ssh`` (see the Cisco NX-OS security configuration guide, by default the SSH server is enabled). They only show in ``show running-config all``, not in the plain running configuration. The states *overridden* and *deleted* without *config* return the features to their default, so they only disable the features that have a ``feature`` line in the plain running configuration, and leave the features that are enabled by default alone. List such a feature with *enabled* false to disable it, with any state that applies *config*.
-   - For *overridden* and *deleted* without *config* the module also reads ``show running-config | include '^feature'``, in addition to the ``all`` view that *gathered* uses. The ``all`` view is slower on a large chassis. The module was tested over ``network_cli`` only.
-   - The commands that enable a feature are sent in the order of *config*, the commands that disable a feature after them and in the reverse order of *config*. List a feature before the features that depend on it, for example ``nv overlay`` before ``vn-segment-vlan-based``, and they are enabled and disabled in a valid order.
+   - **Disabling a feature removes all configuration that depends on it.** Disabling ``bgp`` removes the BGP configuration. A feature that gives access to the device, for example ``ssh``, ``tacacs+`` or ``nxapi``, can lock you out. Use the check mode before *overridden* and *deleted*.
+   - The names are the ones of the ``feature`` command, for example ``nv overlay`` or ``vn-segment-vlan-based``, not the ones of ``show feature``.
+   - The module reads ``show running-config all``, so *gathered* returns the features that have a ``feature`` or ``no feature`` line.
+   - Features that are enabled by default, for example ``ssh``, only show in that view. *overridden* and *deleted* without *config* leave them alone, list them with *enabled* false to disable them.
+   - Features are enabled in the order of *config* and disabled in the reverse order, list a feature before the features that depend on it.
    - The feature sets (``install feature-set`` and ``feature-set``) are not managed.
-   - :ref:`cisco.nxos.nxos_feature <cisco.nxos.nxos_feature_module>` manages one feature per task and stays available.
+   - This module works with connection ``network_cli`` and ``httpapi``.
+   - The *parsed* state reads configuration from ``running_config`` and does not connect to the device.
 
 
 
