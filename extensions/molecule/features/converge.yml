@@ -1,0 +1,154 @@
+---
+- name: "Nxos_features — state: gathered"
+  hosts: nxos_features_gathered
+  gather_facts: false
+  vars_files:
+    - ../../../tests/integration/targets/nxos_features/vars/main.yaml
+  tasks:
+    - name: Gather nxos_features facts
+      register: result
+      cisco.nxos.nxos_features:
+        state: gathered
+    - name: Assert gathered
+      ansible.builtin.assert:
+        that:
+          - result.changed == false
+          - result['gathered'] | length == 19
+          - result['gathered'] | selectattr('name', 'eq', 'ssh') | map(attribute='enabled') | first
+          - not (result['gathered'] | selectattr('name', 'eq', 'bash-shell') | map(attribute='enabled') | first)
+          - result['gathered'] | selectattr('name', 'eq', 'nv overlay') | map(attribute='enabled') | first
+
+    - name: Run nxos_features parsed (offline)
+      register: result
+      cisco.nxos.nxos_features:
+        running_config: "{{ lookup('file', playbook_dir + '/../../../tests/integration/targets/nxos_features/tests/common/_parsed.cfg') }}"
+        state: parsed
+    - name: Assert parsed result
+      ansible.builtin.assert:
+        that:
+          - "{{ parsed['config'] | symmetric_difference(result['parsed']) | length == 0 }}"
+
+    - name: Run nxos_features rendered (offline)
+      register: result
+      cisco.nxos.nxos_features:
+        config: "{{ config }}"
+        state: rendered
+    - name: Assert rendered commands
+      ansible.builtin.assert:
+        that:
+          - result.changed == false
+          - "{{ rendered['commands'] | symmetric_difference(result['rendered']) | length == 0 }}"
+
+- name: "Nxos_features — state: merged"
+  hosts: nxos_features_merged
+  gather_facts: false
+  vars_files:
+    - ../../../tests/integration/targets/nxos_features/vars/main.yaml
+  tasks:
+    - name: Run nxos_features merged
+      register: result
+      cisco.nxos.nxos_features: &merged
+        config: "{{ config }}"
+        state: merged
+    - name: Assert merged result
+      ansible.builtin.assert:
+        that:
+          - result.changed == true
+          - "{{ merged['commands'] | symmetric_difference(result['commands']) | length == 0 }}"
+    - name: Idempotent re-run (merged)
+      register: idempotent_result
+      cisco.nxos.nxos_features: *merged
+    - name: Assert idempotent (merged)
+      ansible.builtin.assert:
+        that:
+          - idempotent_result.changed == false
+          - idempotent_result.commands | length == 0
+
+- name: "Nxos_features — state: replaced"
+  hosts: nxos_features_replaced
+  gather_facts: false
+  vars_files:
+    - ../../../tests/integration/targets/nxos_features/vars/main.yaml
+  tasks:
+    - name: Run nxos_features replaced
+      register: result
+      cisco.nxos.nxos_features: &replaced
+        config: "{{ replaced['config'] }}"
+        state: replaced
+    - name: Assert replaced result
+      ansible.builtin.assert:
+        that:
+          - result.changed == true
+          - "{{ replaced['commands'] | symmetric_difference(result['commands']) | length == 0 }}"
+    - name: Idempotent re-run (replaced)
+      register: idempotent_result
+      cisco.nxos.nxos_features: *replaced
+    - name: Assert idempotent (replaced)
+      ansible.builtin.assert:
+        that:
+          - idempotent_result.changed == false
+          - idempotent_result.commands | length == 0
+
+# The features that the device has by default are in the all view only. The transcript has ssh there, the
+# overridden state must leave it alone and only disable the feature that has a feature line.
+- name: "Nxos_features — state: overridden"
+  hosts: nxos_features_overridden
+  gather_facts: false
+  vars:
+    overridden_config:
+      - { name: ssh, enabled: true }
+      - { name: tacacs+, enabled: true }
+      - { name: ospf, enabled: true }
+      - { name: bgp, enabled: true }
+      - { name: pim, enabled: true }
+      - { name: udld, enabled: true }
+      - { name: interface-vlan, enabled: true }
+      - { name: vn-segment-vlan-based, enabled: true }
+      - { name: lacp, enabled: true }
+      - { name: vpc, enabled: true }
+      - { name: nv overlay, enabled: true }
+      - { name: password encryption aes, enabled: true }
+  tasks:
+    - name: Run nxos_features overridden
+      register: result
+      cisco.nxos.nxos_features: &overridden
+        config: "{{ overridden_config }}"
+        state: overridden
+    - name: Assert overridden result
+      ansible.builtin.assert:
+        that:
+          - result.changed == true
+          - result['commands'] == ['no feature bash-shell']
+    - name: Idempotent re-run (overridden)
+      register: idempotent_result
+      cisco.nxos.nxos_features: *overridden
+    - name: Assert idempotent (overridden)
+      ansible.builtin.assert:
+        that:
+          - idempotent_result.changed == false
+          - idempotent_result.commands | length == 0
+
+- name: "Nxos_features — state: deleted"
+  hosts: nxos_features_deleted
+  gather_facts: false
+  vars_files:
+    - ../../../tests/integration/targets/nxos_features/vars/main.yaml
+  tasks:
+    - name: Run nxos_features deleted
+      register: result
+      cisco.nxos.nxos_features: &deleted
+        config: "{{ deleted['config'] }}"
+        state: deleted
+    - name: Assert deleted result
+      ansible.builtin.assert:
+        that:
+          - result.changed == true
+          - "{{ deleted['commands'] | symmetric_difference(result['commands']) | length == 0 }}"
+    - name: Idempotent re-run (deleted)
+      register: idempotent_result
+      cisco.nxos.nxos_features: *deleted
+    - name: Assert idempotent (deleted)
+      ansible.builtin.assert:
+        that:
+          - idempotent_result.changed == false
+          - idempotent_result.commands | length == 0

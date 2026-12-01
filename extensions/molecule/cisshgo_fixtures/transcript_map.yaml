@@ -1668,6 +1668,40 @@ platforms:
       "#": " "
       (config)#: " "
       (config-vlan-config)#: " "
+  nxos_features:
+    vendor: cisco
+    hostname: cisshgo-nxos
+    username: admin
+    password: admin
+    command_transcripts:
+      terminal length 0: transcripts/common/generic_empty_return.txt
+      terminal width 512: transcripts/common/generic_empty_return.txt
+      terminal width 0: transcripts/common/generic_empty_return.txt
+      write memory: transcripts/common/generic_empty_return.txt
+      show privilege: transcripts/common/show_privilege.txt
+      show version: transcripts/common/show_version.txt
+      show inventory: transcripts/common/generic_empty_return.txt
+      terminal width 511: transcripts/common/generic_empty_return.txt
+      enable: transcripts/common/generic_empty_return.txt
+      show running-config: transcripts/common/generic_empty_return.txt
+      feature bash-shell: transcripts/common/generic_empty_return.txt
+      feature scp-server: transcripts/common/generic_empty_return.txt
+      feature sftp-server: transcripts/common/generic_empty_return.txt
+      no feature scp-server: transcripts/common/generic_empty_return.txt
+      no feature sftp-server: transcripts/common/generic_empty_return.txt
+      no feature bash-shell: transcripts/common/generic_empty_return.txt
+    context_search:
+      configure terminal: (config)#
+      end: "#"
+      enable: "#"
+      base: "#"
+    context_hierarchy:
+      (config)#: "#"
+      "#": ">"
+    end_context: "#"
+    context_prefix_lines:
+      "#": " "
+      (config)#: " "
 scenarios:
   nxos-acls-gathered:
     platform: nxos_acls
@@ -7741,3 +7775,68 @@ scenarios:
         transcript: transcripts/nxos_igmp_snooping/scenarios/options/after_vlans.txt
       - command: show running-config | include "^ip igmp snooping|^no ip igmp snooping"
         transcript: transcripts/nxos_igmp_snooping/scenarios/options/after_global.txt
+  nxos-features-gathered:
+    platform: nxos_features
+    sequence:
+      - command: show running-config all | include '^feature|^no feature'
+        transcript: transcripts/nxos_features/scenarios/gathered/before_all.txt
+      - command: show running-config all | include '^feature|^no feature'
+        transcript: transcripts/nxos_features/scenarios/gathered/before_all.txt
+      - command: show running-config all | include '^feature|^no feature'
+        transcript: transcripts/nxos_features/scenarios/gathered/before_all.txt
+  nxos-features-merged:
+    platform: nxos_features
+    sequence:
+      - command: show running-config all | include '^feature|^no feature'
+        transcript: transcripts/nxos_features/scenarios/merged/before_all.txt
+      - command: configure terminal
+        transcript: transcripts/common/generic_empty_return.txt
+      - command: end
+        transcript: transcripts/common/generic_empty_return.txt
+      - command: show running-config all | include '^feature|^no feature'
+        transcript: transcripts/nxos_features/scenarios/merged/after_all.txt
+      - command: show running-config all | include '^feature|^no feature'
+        transcript: transcripts/nxos_features/scenarios/merged/after_all.txt
+  nxos-features-replaced:
+    platform: nxos_features
+    sequence:
+      - command: show running-config all | include '^feature|^no feature'
+        transcript: transcripts/nxos_features/scenarios/replaced/before_all.txt
+      - command: configure terminal
+        transcript: transcripts/common/generic_empty_return.txt
+      - command: end
+        transcript: transcripts/common/generic_empty_return.txt
+      - command: show running-config all | include '^feature|^no feature'
+        transcript: transcripts/nxos_features/scenarios/replaced/after_all.txt
+      - command: show running-config all | include '^feature|^no feature'
+        transcript: transcripts/nxos_features/scenarios/replaced/after_all.txt
+  nxos-features-overridden:
+    platform: nxos_features
+    sequence:
+      - command: show running-config all | include '^feature|^no feature'
+        transcript: transcripts/nxos_features/scenarios/overridden/before_all.txt
+      - command: show running-config | include '^feature'
+        transcript: transcripts/nxos_features/scenarios/overridden/before_plain.txt
+      - command: configure terminal
+        transcript: transcripts/common/generic_empty_return.txt
+      - command: end
+        transcript: transcripts/common/generic_empty_return.txt
+      - command: show running-config all | include '^feature|^no feature'
+        transcript: transcripts/nxos_features/scenarios/overridden/after_all.txt
+      - command: show running-config all | include '^feature|^no feature'
+        transcript: transcripts/nxos_features/scenarios/overridden/after_all.txt
+      - command: show running-config | include '^feature'
+        transcript: transcripts/nxos_features/scenarios/overridden/after_plain.txt
+  nxos-features-deleted:
+    platform: nxos_features
+    sequence:
+      - command: show running-config all | include '^feature|^no feature'
+        transcript: transcripts/nxos_features/scenarios/deleted/before_all.txt
+      - command: configure terminal
+        transcript: transcripts/common/generic_empty_return.txt
+      - command: end
+        transcript: transcripts/common/generic_empty_return.txt
+      - command: show running-config all | include '^feature|^no feature'
+        transcript: transcripts/nxos_features/scenarios/deleted/after_all.txt
+      - command: show running-config all | include '^feature|^no feature'
+        transcript: transcripts/nxos_features/scenarios/deleted/after_all.txt
