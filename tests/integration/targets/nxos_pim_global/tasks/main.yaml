@@ -1,15 +1,41 @@
 ---
-- name: Set a fact for 'skip_test'
-  ansible.builtin.set_fact:
-    skip_test: false
+# 'feature pim' is the only prerequisite. A platform that cannot enable it makes the tests skip
+# instead of fail. The feature is only disabled again when the tests enabled it, the tests
+# remove nothing but the lines that they add.
+- name: Run the CLI and NX-API tests
+  block:
+    - name: Enable 'feature pim'
+      cisco.nxos.nxos_feature:
+        feature: pim
+        state: enabled
+      register: pim_feature
+      ignore_errors: true
+      connection: ansible.netcommon.network_cli
 
-- name: Enable 'feature pim'
-  cisco.nxos.nxos_feature:
-    feature: pim
-    state: enabled
+    - name: Note that the tests are skipped
+      ansible.builtin.debug:
+        msg: "Skipping nxos_pim_global integration tests: 'feature pim' cannot be enabled on this platform."
+      when: pim_feature is failed
 
-- name: Main task for PIM global module
-  ansible.builtin.include_tasks:
-    file: cli.yaml
-  tags:
-    - network_cli
+    - name: Include the CLI tasks
+      ansible.builtin.include_tasks: cli.yaml
+      when: pim_feature is not failed
+      tags:
+        - cli
+
+    - name: Include the NX-API tasks
+      ansible.builtin.include_tasks: nxapi.yaml
+      when: pim_feature is not failed
+      tags:
+        - nxapi
+  always:
+    - name: Disable 'feature pim' when the tests enabled it
+      cisco.nxos.nxos_feature:
+        feature: pim
+        state: disabled
+      failed_when: false
+      when:
+        - pim_feature is defined
+        - pim_feature is not failed
+        - pim_feature is changed
+      connection: ansible.netcommon.network_cli

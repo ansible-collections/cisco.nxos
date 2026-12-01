@@ -369,6 +369,54 @@ platforms:
       (config-tm-sensor)#: " "
       (config-tm-sub)#: " "
       (config-tm-profile)#: " "
+  nxos_pim_global:
+    vendor: cisco
+    hostname: cisshgo-nxos
+    username: admin
+    password: admin
+    command_transcripts:
+      terminal length 0: transcripts/common/generic_empty_return.txt
+      terminal width 512: transcripts/common/generic_empty_return.txt
+      terminal width 0: transcripts/common/generic_empty_return.txt
+      write memory: transcripts/common/generic_empty_return.txt
+      show privilege: transcripts/common/show_privilege.txt
+      show version: transcripts/common/show_version.txt
+      show inventory: transcripts/common/generic_empty_return.txt
+      terminal width 511: transcripts/common/generic_empty_return.txt
+      enable: transcripts/common/generic_empty_return.txt
+      show running-config: transcripts/common/generic_empty_return.txt
+      ip pim anycast-rp 192.0.2.10 192.0.2.11: transcripts/common/generic_empty_return.txt
+      ip pim anycast-rp 192.0.2.10 192.0.2.12: transcripts/common/generic_empty_return.txt
+      ip pim log-neighbor-changes: transcripts/common/generic_empty_return.txt
+      ip pim register-rate-limit 100: transcripts/common/generic_empty_return.txt
+      ip pim rp-address 192.0.2.1 group-list 239.255.250.0/24: transcripts/common/generic_empty_return.txt
+      ip pim rp-address 192.0.2.2 prefix-list PL_PIMTEST: transcripts/common/generic_empty_return.txt
+      ip pim rp-address 192.0.2.3 route-map RM_PIMTEST: transcripts/common/generic_empty_return.txt
+      ip pim rp-address 192.0.2.4 group-list 239.255.252.0/24 bidir: transcripts/common/generic_empty_return.txt
+      ip pim rp-address 192.0.2.5 group-list 239.255.253.0/24: transcripts/common/generic_empty_return.txt
+      ip pim ssm range 232.0.0.0/8 239.255.250.0/24: transcripts/common/generic_empty_return.txt
+      ip pim ssm range none: transcripts/common/generic_empty_return.txt
+      no ip pim anycast-rp 192.0.2.10 192.0.2.11: transcripts/common/generic_empty_return.txt
+      no ip pim anycast-rp 192.0.2.10 192.0.2.12: transcripts/common/generic_empty_return.txt
+      no ip pim log-neighbor-changes: transcripts/common/generic_empty_return.txt
+      no ip pim register-rate-limit: transcripts/common/generic_empty_return.txt
+      no ip pim rp-address 192.0.2.1 group-list 239.255.250.0/24: transcripts/common/generic_empty_return.txt
+      no ip pim rp-address 192.0.2.2 prefix-list PL_PIMTEST: transcripts/common/generic_empty_return.txt
+      no ip pim rp-address 192.0.2.3 route-map RM_PIMTEST: transcripts/common/generic_empty_return.txt
+      no ip pim rp-address 192.0.2.4 group-list 239.255.252.0/24 bidir: transcripts/common/generic_empty_return.txt
+      no ip pim ssm range 232.0.0.0/8: transcripts/common/generic_empty_return.txt
+    context_search:
+      configure terminal: (config)#
+      end: "#"
+      enable: "#"
+      base: "#"
+    context_hierarchy:
+      (config)#: "#"
+      "#": ">"
+    end_context: "#"
+    context_prefix_lines:
+      "#": " "
+      (config)#: " "
   nxos_ntp_global:
     vendor: cisco
     hostname: cisshgo-nxos
@@ -2583,6 +2631,73 @@ scenarios:
         transcript: transcripts/nxos_telemetry/scenarios/deleted/after.txt
       - command: show run telemetry all
         transcript: transcripts/nxos_telemetry/scenarios/deleted/after.txt
+  nxos-pim-global-gathered:
+    platform: nxos_pim_global
+    sequence:
+      - command: show running-config | include '^ip pim '
+        transcript: transcripts/nxos_pim_global/scenarios/gathered/before.txt
+      - command: show running-config | include '^ip pim '
+        transcript: transcripts/nxos_pim_global/scenarios/gathered/before.txt
+  nxos-pim-global-merged:
+    platform: nxos_pim_global
+    sequence:
+      - command: show running-config | include '^ip pim '
+        transcript: transcripts/common/generic_empty_return.txt
+      - command: configure terminal
+        transcript: transcripts/common/generic_empty_return.txt
+      - command: end
+        transcript: transcripts/common/generic_empty_return.txt
+      - command: show running-config | include '^ip pim '
+        transcript: transcripts/nxos_pim_global/scenarios/merged/after.txt
+      - command: show running-config | include '^ip pim '
+        transcript: transcripts/nxos_pim_global/scenarios/merged/after.txt
+      - command: show running-config | include '^ip pim '
+        transcript: transcripts/nxos_pim_global/scenarios/merged/after.txt
+  nxos-pim-global-replaced:
+    platform: nxos_pim_global
+    sequence:
+      - command: show running-config | include '^ip pim '
+        transcript: transcripts/nxos_pim_global/scenarios/replaced/before.txt
+      - command: configure terminal
+        transcript: transcripts/common/generic_empty_return.txt
+      - command: end
+        transcript: transcripts/common/generic_empty_return.txt
+      - command: show running-config | include '^ip pim '
+        transcript: transcripts/nxos_pim_global/scenarios/replaced/after.txt
+      - command: show running-config | include '^ip pim '
+        transcript: transcripts/nxos_pim_global/scenarios/replaced/after.txt
+      - command: show running-config | include '^ip pim '
+        transcript: transcripts/nxos_pim_global/scenarios/replaced/after.txt
+  nxos-pim-global-overridden:
+    platform: nxos_pim_global
+    sequence:
+      - command: show running-config | include '^ip pim '
+        transcript: transcripts/nxos_pim_global/scenarios/overridden/before.txt
+      - command: configure terminal
+        transcript: transcripts/common/generic_empty_return.txt
+      - command: end
+        transcript: transcripts/common/generic_empty_return.txt
+      - command: show running-config | include '^ip pim '
+        transcript: transcripts/nxos_pim_global/scenarios/overridden/after.txt
+      - command: show running-config | include '^ip pim '
+        transcript: transcripts/nxos_pim_global/scenarios/overridden/after.txt
+      - command: show running-config | include '^ip pim '
+        transcript: transcripts/nxos_pim_global/scenarios/overridden/after.txt
+  nxos-pim-global-deleted:
+    platform: nxos_pim_global
+    sequence:
+      - command: show running-config | include '^ip pim '
+        transcript: transcripts/nxos_pim_global/scenarios/deleted/before.txt
+      - command: configure terminal
+        transcript: transcripts/common/generic_empty_return.txt
+      - command: end
+        transcript: transcripts/common/generic_empty_return.txt
+      - command: show running-config | include '^ip pim '
+        transcript: transcripts/nxos_pim_global/scenarios/deleted/after.txt
+      - command: show running-config | include '^ip pim '
+        transcript: transcripts/nxos_pim_global/scenarios/deleted/after.txt
+      - command: show running-config | include '^ip pim '
+        transcript: transcripts/nxos_pim_global/scenarios/deleted/after.txt
   nxos-ntp-global-gathered:
     platform: nxos_ntp_global
     sequence:
