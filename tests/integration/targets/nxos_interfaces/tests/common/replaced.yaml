@@ -69,6 +69,8 @@
               - "  description TEST-INTF-1"
               - "  speed 1000"
 
+        # {{ test_int1 }} is shut after 'default interface' (a routed port is shut by default), so
+        # 'enabled: false' needs no 'shutdown' command.
         - name: Replace (default existing and add new attributes)
           cisco.nxos.nxos_interfaces:
             config:
@@ -88,7 +90,8 @@
               - "'interface {{ test_int2 }}' in result.commands"
               - "'description TEST-INTF-2' in result.commands"
               - "'no shutdown' in result.commands"
-              - result.commands|length == 7
+              - "'shutdown' not in result.commands"
+              - result.commands|length == 6
 
       always:
         - name: teardown
