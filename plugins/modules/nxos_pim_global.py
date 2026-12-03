@@ -421,10 +421,10 @@ from ansible.module_utils.basic import (
 )
 
 from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.argspec.pim_global.pim_global import (
-    Pim_globalArgs,
+    PimGlobalArgs,
 )
 from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.config.pim_global.pim_global import (
-    Pim_global,
+    PimGlobal,
 )
 
 
@@ -435,7 +435,7 @@ def main():
     :returns: the result form module invocation
     """
     module = AnsibleModule(
-        argument_spec=Pim_globalArgs.argument_spec,
+        argument_spec=PimGlobalArgs.argument_spec,
         mutually_exclusive=[["config", "running_config"]],
         required_if=[
             ["state", "merged", ["config"]],
@@ -447,7 +447,7 @@ def main():
         supports_check_mode=True,
     )
 
-    result = Pim_global(module).execute_module()
+    result = PimGlobal(module).execute_module()
     module.exit_json(**result)
 
 

@@ -24,7 +24,7 @@ from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.facts.fact
     Facts,
 )
 from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.rm_templates.pim_global import (
-    Pim_globalTemplate,
+    PimGlobalTemplate,
 )
 
 
@@ -36,7 +36,7 @@ RP_ALL_GROUPS = "224.0.0.0/4"
 FLAGS = ("bfd", "log_neighbor_changes", "flush_routes")
 
 
-class Pim_global(ResourceModule):
+class PimGlobal(ResourceModule):
     """The nxos_pim_global config class."""
 
     def __init__(self, module):
@@ -45,7 +45,7 @@ class Pim_global(ResourceModule):
             facts_module=Facts(module),
             module=module,
             resource="pim_global",
-            tmplt=Pim_globalTemplate(),
+            tmplt=PimGlobalTemplate(),
         )
 
     def execute_module(self):

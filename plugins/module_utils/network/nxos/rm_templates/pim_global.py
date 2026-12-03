@@ -4,7 +4,7 @@
 # (see COPYING or https://www.gnu.org/licenses/gpl-3.0.txt)
 
 """
-The Pim_global parser templates file. This contains
+The PimGlobal parser templates file. This contains
 a list of parser definitions and associated functions that
 facilitates both facts gathering and native command generation for
 the given network resource.
@@ -22,11 +22,11 @@ from ansible_collections.ansible.netcommon.plugins.module_utils.network.common.r
 )
 
 
-class Pim_globalTemplate(NetworkTemplate):
+class PimGlobalTemplate(NetworkTemplate):
     """The parser templates class of nxos_pim_global."""
 
     def __init__(self, lines=None, module=None):
-        super(Pim_globalTemplate, self).__init__(lines=lines, tmplt=self, module=module)
+        super(PimGlobalTemplate, self).__init__(lines=lines, tmplt=self, module=module)
 
     # fmt: off
     PARSERS = [

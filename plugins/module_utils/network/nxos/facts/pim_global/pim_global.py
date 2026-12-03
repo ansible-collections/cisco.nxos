@@ -20,19 +20,19 @@ from ansible_collections.ansible.netcommon.plugins.module_utils.network.common i
 )
 
 from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.argspec.pim_global.pim_global import (
-    Pim_globalArgs,
+    PimGlobalArgs,
 )
 from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.rm_templates.pim_global import (
-    Pim_globalTemplate,
+    PimGlobalTemplate,
 )
 
 
-class Pim_globalFacts(object):
+class PimGlobalFacts(object):
     """The nxos_pim_global fact class."""
 
     def __init__(self, module):
         self._module = module
-        self.argument_spec = Pim_globalArgs.argument_spec
+        self.argument_spec = PimGlobalArgs.argument_spec
 
     def get_pim_global_data(self, connection):
         """Get the global PIM configuration."""
@@ -55,7 +55,7 @@ class Pim_globalFacts(object):
         if not data:
             data = self.get_pim_global_data(connection)
 
-        pim_global_parser = Pim_globalTemplate(lines=data.splitlines(), module=self._module)
+        pim_global_parser = PimGlobalTemplate(lines=data.splitlines(), module=self._module)
         obj = pim_global_parser.parse()
 
         self._post_parse(obj)

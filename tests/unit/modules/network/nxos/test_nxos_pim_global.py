@@ -77,7 +77,7 @@ class TestNxosPimGlobalModule(TestNxosModule):
 
         self.mock_get_config = patch(
             "ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.facts.pim_global."
-            "pim_global.Pim_globalFacts.get_pim_global_data",
+            "pim_global.PimGlobalFacts.get_pim_global_data",
         )
         self.get_config = self.mock_get_config.start()
 

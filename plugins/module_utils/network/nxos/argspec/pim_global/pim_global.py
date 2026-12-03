@@ -11,7 +11,7 @@ from __future__ import absolute_import, division, print_function
 __metaclass__ = type
 
 
-class Pim_globalArgs(object):  # pylint: disable=R0903
+class PimGlobalArgs(object):  # pylint: disable=R0903
     """The arg spec for the nxos_pim_global module."""
 
     argument_spec = {
