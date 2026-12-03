@@ -1,0 +1,2 @@
+trivial:
+  - Split the run method of the shared NX-OS action plugin into smaller methods, the behavior does not change.
