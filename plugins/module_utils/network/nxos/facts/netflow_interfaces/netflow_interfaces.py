@@ -18,10 +18,10 @@ based on the configuration.
 from ansible_collections.ansible.netcommon.plugins.module_utils.network.common import utils
 
 from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.argspec.netflow_interfaces.netflow_interfaces import (
-    Netflow_interfacesArgs,
+    NetflowInterfacesArgs,
 )
 from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.rm_templates.netflow_interfaces import (
-    Netflow_interfacesTemplate,
+    NetflowInterfacesTemplate,
 )
 from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.utils.utils import (
     normalize_interface,
@@ -32,12 +32,12 @@ PROTOCOLS = ("ipv4", "ipv6", "layer2_switched")
 DIRECTIONS = ("input", "output")
 
 
-class Netflow_interfacesFacts(object):
+class NetflowInterfacesFacts(object):
     """The nxos netflow_interfaces facts class"""
 
     def __init__(self, module, subspec="config", options="options"):
         self._module = module
-        self.argument_spec = Netflow_interfacesArgs.argument_spec
+        self.argument_spec = NetflowInterfacesArgs.argument_spec
 
     def get_config(self, connection):
         # only the interface lines and the flow monitor lines of the interfaces are returned
@@ -46,7 +46,7 @@ class Netflow_interfacesFacts(object):
         )
 
     def populate_facts(self, connection, ansible_facts, data=None):
-        """Populate the facts for Netflow_interfaces network resource.
+        """Populate the facts for NetflowInterfaces network resource.
 
         :param connection: the device connection
         :param ansible_facts: Facts dictionary
@@ -61,7 +61,7 @@ class Netflow_interfacesFacts(object):
             data = self.get_config(connection)
 
         lines = [line.rstrip() for line in data.splitlines()]
-        parser = Netflow_interfacesTemplate(lines=lines, module=self._module)
+        parser = NetflowInterfacesTemplate(lines=lines, module=self._module)
         objs = []
         for entry in parser.parse().values():
             # an interface without flow monitors is only a header

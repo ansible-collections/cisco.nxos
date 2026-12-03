@@ -160,7 +160,7 @@ class TestNxosNetflowGlobalModule(TestNxosModule):
         self.get_resource_connection = self.mock_get_resource_connection.start()
 
         self.mock_get_config = patch(
-            "ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.facts.netflow_global.netflow_global.Netflow_globalFacts.get_config",
+            "ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.facts.netflow_global.netflow_global.NetflowGlobalFacts.get_config",
         )
         self.get_config = self.mock_get_config.start()
         self.get_config.return_value = BASE

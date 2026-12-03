@@ -583,10 +583,10 @@ parsed:
 from ansible.module_utils.basic import AnsibleModule
 
 from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.argspec.netflow_global.netflow_global import (
-    Netflow_globalArgs,
+    NetflowGlobalArgs,
 )
 from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.config.netflow_global.netflow_global import (
-    Netflow_global,
+    NetflowGlobal,
 )
 
 
@@ -597,7 +597,7 @@ def main():
     :returns: the result from module invocation
     """
     module = AnsibleModule(
-        argument_spec=Netflow_globalArgs.argument_spec,
+        argument_spec=NetflowGlobalArgs.argument_spec,
         mutually_exclusive=[["config", "running_config"]],
         required_if=[
             ["state", "merged", ["config"]],
@@ -609,7 +609,7 @@ def main():
         supports_check_mode=True,
     )
 
-    result = Netflow_global(module).execute_module()
+    result = NetflowGlobal(module).execute_module()
     module.exit_json(**result)
 
 

@@ -324,10 +324,10 @@ parsed:
 from ansible.module_utils.basic import AnsibleModule
 
 from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.argspec.netflow_interfaces.netflow_interfaces import (
-    Netflow_interfacesArgs,
+    NetflowInterfacesArgs,
 )
 from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.config.netflow_interfaces.netflow_interfaces import (
-    Netflow_interfaces,
+    NetflowInterfaces,
 )
 
 
@@ -338,7 +338,7 @@ def main():
     :returns: the result from module invocation
     """
     module = AnsibleModule(
-        argument_spec=Netflow_interfacesArgs.argument_spec,
+        argument_spec=NetflowInterfacesArgs.argument_spec,
         mutually_exclusive=[["config", "running_config"]],
         required_if=[
             ["state", "merged", ["config"]],
@@ -350,7 +350,7 @@ def main():
         supports_check_mode=True,
     )
 
-    result = Netflow_interfaces(module).execute_module()
+    result = NetflowInterfaces(module).execute_module()
     module.exit_json(**result)
 
 

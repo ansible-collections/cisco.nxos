@@ -27,7 +27,7 @@ from ansible_collections.ansible.netcommon.plugins.module_utils.network.common.r
 from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.facts.facts import Facts
 from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.rm_templates.netflow_global import (
     RECORD_FLAGS,
-    Netflow_globalTemplate,
+    NetflowGlobalTemplate,
 )
 from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.utils.utils import (
     normalize_interface,
@@ -129,18 +129,18 @@ def _nest(key, value):
     return value
 
 
-class Netflow_global(ResourceModule):
+class NetflowGlobal(ResourceModule):
     """
     The nxos_netflow_global config class
     """
 
     def __init__(self, module):
-        super(Netflow_global, self).__init__(
+        super(NetflowGlobal, self).__init__(
             empty_fact_val={},
             facts_module=Facts(module),
             module=module,
             resource="netflow_global",
-            tmplt=Netflow_globalTemplate(),
+            tmplt=NetflowGlobalTemplate(),
         )
 
     def execute_module(self):

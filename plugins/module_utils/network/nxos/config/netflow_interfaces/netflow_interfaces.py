@@ -22,7 +22,7 @@ from ansible_collections.ansible.netcommon.plugins.module_utils.network.common.r
 
 from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.facts.facts import Facts
 from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.rm_templates.netflow_interfaces import (
-    Netflow_interfacesTemplate,
+    NetflowInterfacesTemplate,
 )
 from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.utils.utils import (
     normalize_interface,
@@ -35,18 +35,18 @@ DIRECTIONS = ("input", "output")
 SLOTS = [(protocol, direction) for protocol in CLI for direction in DIRECTIONS]
 
 
-class Netflow_interfaces(ResourceModule):
+class NetflowInterfaces(ResourceModule):
     """
     The nxos_netflow_interfaces config class
     """
 
     def __init__(self, module):
-        super(Netflow_interfaces, self).__init__(
+        super(NetflowInterfaces, self).__init__(
             empty_fact_val=[],
             facts_module=Facts(module),
             module=module,
             resource="netflow_interfaces",
-            tmplt=Netflow_interfacesTemplate(),
+            tmplt=NetflowInterfacesTemplate(),
         )
 
     def execute_module(self):

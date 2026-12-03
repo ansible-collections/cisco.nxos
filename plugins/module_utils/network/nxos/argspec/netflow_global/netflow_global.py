@@ -15,7 +15,7 @@ The arg spec for the nxos_netflow_global module
 _BOOL = {"type": "bool"}
 
 
-class Netflow_globalArgs(object):  # pylint: disable=R0903
+class NetflowGlobalArgs(object):  # pylint: disable=R0903
     """The arg spec for the nxos_netflow_global module"""
 
     argument_spec = {

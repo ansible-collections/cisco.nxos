@@ -84,14 +84,14 @@ class TestNxosNetflowInterfacesModule(TestNxosModule):
         self.get_resource_connection = self.mock_get_resource_connection.start()
 
         self.mock_get_config = patch(
-            "ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.facts.netflow_interfaces.netflow_interfaces.Netflow_interfacesFacts.get_config",
+            "ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.facts.netflow_interfaces.netflow_interfaces.NetflowInterfacesFacts.get_config",
         )
         self.get_config = self.mock_get_config.start()
 
         # the device in the tests does not change, the check that the commands were applied is
         # only active in the tests that ask for it
         self.mock_check_applied = patch(
-            "ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.config.netflow_interfaces.netflow_interfaces.Netflow_interfaces._check_applied",
+            "ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.config.netflow_interfaces.netflow_interfaces.NetflowInterfaces._check_applied",
         )
         self.mock_check_applied.start()
         self.check_applied_active = False

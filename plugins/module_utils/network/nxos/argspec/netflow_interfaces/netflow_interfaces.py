@@ -13,7 +13,7 @@ The arg spec for the nxos_netflow_interfaces module
 """
 
 
-class Netflow_interfacesArgs(object):  # pylint: disable=R0903
+class NetflowInterfacesArgs(object):  # pylint: disable=R0903
     """The arg spec for the nxos_netflow_interfaces module"""
 
     argument_spec = {

@@ -20,13 +20,13 @@ import re
 from ansible_collections.ansible.netcommon.plugins.module_utils.network.common import utils
 
 from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.argspec.netflow_global.netflow_global import (
-    Netflow_globalArgs,
+    NetflowGlobalArgs,
 )
 from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.rm_templates.netflow_global import (
     IGNORED,
     PROTECT,
     SECTIONS,
-    Netflow_globalTemplate,
+    NetflowGlobalTemplate,
 )
 
 
@@ -41,12 +41,12 @@ def _unprotect(value):
     return value
 
 
-class Netflow_globalFacts(object):
+class NetflowGlobalFacts(object):
     """The nxos netflow_global facts class"""
 
     def __init__(self, module, subspec="config", options="options"):
         self._module = module
-        self.argument_spec = Netflow_globalArgs.argument_spec
+        self.argument_spec = NetflowGlobalArgs.argument_spec
 
     def get_config(self, connection):
         # the flow commands only exist when `feature netflow` is enabled
@@ -72,7 +72,7 @@ class Netflow_globalFacts(object):
         return blocks
 
     def populate_facts(self, connection, ansible_facts, data=None):
-        """Populate the facts for Netflow_global network resource.
+        """Populate the facts for NetflowGlobal network resource.
 
         :param connection: the device connection
         :param ansible_facts: Facts dictionary
@@ -90,7 +90,7 @@ class Netflow_globalFacts(object):
         objs = {}
         unparsed = []
         for section, lines in blocks.items():
-            parser = Netflow_globalTemplate(lines=lines, module=self._module, section=section)
+            parser = NetflowGlobalTemplate(lines=lines, module=self._module, section=section)
             objs.update(parser.parse())
             unparsed.extend(
                 line
@@ -116,7 +116,7 @@ class Netflow_globalFacts(object):
         ansible_facts["ansible_network_resources"].pop("netflow_global", None)
 
         params = utils.remove_empties(
-            Netflow_globalTemplate(module=self._module).validate_config(
+            NetflowGlobalTemplate(module=self._module).validate_config(
                 self.argument_spec,
                 {"config": objs},
                 redact=True,

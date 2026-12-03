@@ -9,7 +9,7 @@ from __future__ import absolute_import, division, print_function
 __metaclass__ = type
 
 """
-The Netflow_global parser templates file. This contains
+The NetflowGlobal parser templates file. This contains
 a list of parser definitions and associated functions that
 facilitates both facts gathering and native command generation for
 the given network resource.
@@ -115,9 +115,9 @@ RECORD_FLAGS = (
 )
 
 
-class Netflow_globalTemplate(NetworkTemplate):
+class NetflowGlobalTemplate(NetworkTemplate):
     def __init__(self, lines=None, module=None, section=None):
-        super(Netflow_globalTemplate, self).__init__(lines=lines, tmplt=self, module=module)
+        super(NetflowGlobalTemplate, self).__init__(lines=lines, tmplt=self, module=module)
         if section:
             # the parsers of one section, a line such as the description exists in all of them
             self.PARSERS = [
