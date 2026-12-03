@@ -316,6 +316,16 @@ EXAMPLES = """
 
 # Using overridden
 
+# Before state:
+# -------------
+# nxos# show running-config | include "^interface|^  ptp"
+# interface Ethernet1/1
+#   ptp
+#   ptp vlan 100
+# interface Ethernet1/2
+#   ptp
+#   ptp role master
+
 - name: Override the PTP configuration of all the interfaces
   cisco.nxos.nxos_ptp_interfaces:
     config:
@@ -327,8 +337,18 @@ EXAMPLES = """
 # Task output:
 # ------------
 # commands:
+#   - interface Ethernet1/1
+#   - ptp vlan 200
 #   - interface Ethernet1/2
 #   - no ptp
+
+# After state:
+# ------------
+# nxos# show running-config | include "^interface|^  ptp"
+# interface Ethernet1/1
+#   ptp
+#   ptp vlan 200
+# interface Ethernet1/2
 
 # Using deleted
 
@@ -366,6 +386,8 @@ EXAMPLES = """
 #     vlan: 200
 
 # Using rendered
+
+# The interface name is normalised, Eth1/3 is rendered as Ethernet1/3.
 
 - name: Render the commands for the provided configuration
   cisco.nxos.nxos_ptp_interfaces:

@@ -418,7 +418,55 @@ class TestNxosPtpInterfacesModule(TestNxosModule):
         self.assertIn("ptp ucast-source 2001:db8::30", result["commands"])
         self.assertIn("no ptp transmission unicast", result["commands"])
 
+    def test_nxos_ptp_interfaces_ipv6_ucast_source_is_removed_with_replaced_and_overridden(self):
+        self.get_config.return_value = dedent(
+            """\
+            interface Ethernet1/5
+              ptp
+              ptp role master
+              ptp transmission unicast
+              ptp ucast-source 192.0.2.30
+              ptp ucast-source 2001:db8::30
+            """,
+        )
+        config = [
+            dict(
+                name="Ethernet1/5",
+                enabled=True,
+                role="master",
+                transmission="unicast",
+                ucast_source=dict(ipv4="192.0.2.30"),
+            ),
+        ]
+        for state in ["replaced", "overridden"]:
+            result = self._run(True, config=config, state=state)
+            self.assertEqual(
+                result["commands"],
+                ["interface Ethernet1/5", "no ptp ucast-source 2001:db8::30"],
+            )
+        # the IPv4 address stays when only the IPv6 address is given
+        result = self._run(
+            True,
+            config=[
+                dict(
+                    name="Ethernet1/5",
+                    enabled=True,
+                    role="master",
+                    transmission="unicast",
+                    ucast_source=dict(ipv6="2001:db8::30"),
+                ),
+            ],
+            state="replaced",
+        )
+        self.assertEqual(
+            result["commands"],
+            ["interface Ethernet1/5", "no ptp ucast-source 192.0.2.30"],
+        )
+
     def test_nxos_ptp_interfaces_asymmetric_delay_direction_change_replaces_the_value(self):
+        # The device keeps one asymmetric delay: `ptp asymmetric-delay reverse-path 200` replaces
+        # `forward-path 100` by itself (checked on NX-OS 10.6(4), only `reverse-path 200` is left in
+        # the running configuration), so no `no ptp asymmetric-delay forward-path 100` is sent.
         self.get_config.return_value = BASE
         result = self._run(
             True,

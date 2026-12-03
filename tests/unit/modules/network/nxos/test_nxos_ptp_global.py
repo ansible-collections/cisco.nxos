@@ -117,6 +117,22 @@ class TestNxosPtpGlobalModule(TestNxosModule):
         result = self._run(False, state="gathered")
         self.assertEqual(result["gathered"], BASE_FACTS)
 
+    def test_nxos_ptp_global_facts_delay_tolerance_without_a_number_does_not_fail(self):
+        # a value that is not a number must not stop the facts with a traceback
+        parse = (
+            "ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.rm_templates."
+            "ptp_global.Ptp_globalTemplate.parse"
+        )
+        with patch(parse) as parser:
+            parser.return_value = {
+                "delay_tolerance": {"mean_path": 10.5, "reverse_path": "abc"},
+            }
+            result = self._run(False, running_config="ptp domain 5\n", state="parsed")
+        self.assertEqual(
+            result["parsed"],
+            dict(delay_tolerance=dict(mean_path="10.50", reverse_path="abc")),
+        )
+
     def test_nxos_ptp_global_gathered_nothing(self):
         self.get_config.return_value = ""
         result = self._run(False, state="gathered")
@@ -424,6 +440,99 @@ class TestNxosPtpGlobalModule(TestNxosModule):
 
     # replaced / overridden
 
+    def test_nxos_ptp_global_merged_parent_change_and_port_state_change_notifications(self):
+        self.get_config.return_value = "ptp source 192.0.2.1\nptp notification type gm-change\n"
+        result = self._run(
+            True,
+            config=dict(
+                source=dict(ipv4=dict(address="192.0.2.1")),
+                notification=dict(
+                    gm_change=True,
+                    parent_change=True,
+                    port_state_change=True,
+                ),
+            ),
+            state="merged",
+        )
+        self.assertEqual(
+            sorted(result["commands"]),
+            sorted(
+                [
+                    "ptp notification type parent-change",
+                    "ptp notification type port-state-change",
+                ],
+            ),
+        )
+
+    def test_nxos_ptp_global_replaced_removes_the_parent_change_and_port_state_change_notifications(
+        self,
+    ):
+        self.get_config.return_value = (
+            "ptp source 192.0.2.1\n"
+            "ptp notification type parent-change\n"
+            "ptp notification type port-state-change\n"
+        )
+        for state in ["replaced", "overridden"]:
+            result = self._run(
+                True,
+                config=dict(source=dict(ipv4=dict(address="192.0.2.1"))),
+                state=state,
+            )
+            self.assertEqual(
+                sorted(result["commands"]),
+                sorted(
+                    [
+                        "no ptp notification type parent-change",
+                        "no ptp notification type port-state-change",
+                    ],
+                ),
+            )
+
+    def test_nxos_ptp_global_ipv6_source_with_vrf(self):
+        # parsed and gathered
+        cfg = "ptp source 2001:db8::1 vrf management\n"
+        result = self._run(False, running_config=cfg, state="parsed")
+        self.assertEqual(
+            result["parsed"],
+            dict(source=dict(ipv6=dict(address="2001:db8::1", vrf="management"))),
+        )
+        # merged, rendered and idempotent
+        config = dict(source=dict(ipv6=dict(address="2001:db8::1", vrf="management")))
+        self.get_config.return_value = ""
+        result = self._run(True, config=config, state="merged")
+        self.assertEqual(result["commands"], ["ptp source 2001:db8::1 vrf management"])
+        result = self._run(False, config=config, state="rendered")
+        self.assertEqual(result["rendered"], ["ptp source 2001:db8::1 vrf management"])
+        self.get_config.return_value = cfg
+        self._run(False, config=config, state="merged")
+        # the vrf is changed
+        result = self._run(
+            True,
+            config=dict(source=dict(ipv6=dict(address="2001:db8::1", vrf="blue"))),
+            state="replaced",
+        )
+        self.assertEqual(result["commands"], ["ptp source 2001:db8::1 vrf blue"])
+        # and removed
+        result = self._run(True, config=dict(priority1=90), state="replaced")
+        self.assertEqual(
+            sorted(result["commands"]),
+            sorted(["no ptp source 2001:db8::1 vrf management", "ptp priority1 90"]),
+        )
+
+    def test_nxos_ptp_global_source_ipv4_and_ipv6_are_independent(self):
+        # the device keeps one IPv4 and one IPv6 source at the same time, both lines are displayed
+        self.get_config.return_value = "ptp source 192.0.2.1\nptp source 2001:db8::1\n"
+        both = dict(
+            source=dict(ipv4=dict(address="192.0.2.1"), ipv6=dict(address="2001:db8::1")),
+        )
+        self._run(False, config=both, state="merged")
+        result = self._run(
+            True,
+            config=dict(source=dict(ipv4=dict(address="192.0.2.1"))),
+            state="replaced",
+        )
+        self.assertEqual(result["commands"], ["no ptp source 2001:db8::1"])
+
     def test_nxos_ptp_global_replaced_removes_what_is_not_given(self):
         self.get_config.return_value = BASE
         for state in ["replaced", "overridden"]:
@@ -464,6 +573,45 @@ class TestNxosPtpGlobalModule(TestNxosModule):
         self.assertEqual(
             sorted(result["commands"]),
             sorted(["no ptp source 192.0.2.1", "no ptp priority1 90", "ptp management"]),
+        )
+
+    def test_nxos_ptp_global_deleted_a_fully_populated_configuration(self):
+        self.get_config.return_value = BASE + dedent(
+            """\
+                ptp source 2001:db8::1 vrf management
+                ptp notification type parent-change
+                ptp notification type port-state-change
+                ptp unicast-negotiation
+                ptp ipv6 multicast scope rx 0x2-0x4
+                ptp ipv6 multicast scope tx 0x2
+                """,
+        )
+        result = self._run(True, state="deleted")
+        self.assertEqual(
+            sorted(result["commands"]),
+            sorted(
+                [
+                    "no ptp source 192.0.2.1",
+                    "no ptp source 2001:db8::1 vrf management",
+                    "no ptp priority1 100",
+                    "no ptp priority2 120",
+                    "no ptp notification type gm-change",
+                    "no ptp notification type high-correction",
+                    "no ptp notification type parent-change",
+                    "no ptp notification type port-state-change",
+                    "no ptp correction-range 5000",
+                    "no ptp correction-range logging",
+                    "no ptp clock periodic-update",
+                    "no ptp mean-path-delay 5000",
+                    "no ptp domain 5",
+                    "no ptp time distribution-hold",
+                    "no ptp delay tolerance mean-path 10.50",
+                    "no ptp unicast-negotiation",
+                    "no ptp ipv6 multicast scope rx 0x2-0x4",
+                    "no ptp ipv6 multicast scope tx 0x2",
+                    "ptp management",
+                ],
+            ),
         )
 
     def test_nxos_ptp_global_deleted_nothing_to_delete(self):

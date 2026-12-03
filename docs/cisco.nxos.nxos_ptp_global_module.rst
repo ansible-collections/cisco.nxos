@@ -870,6 +870,38 @@ Examples
     # ptp source 192.0.2.1
     # ptp priority1 90
 
+    # Using overridden
+
+    # Before state:
+    # -------------
+    # nxos# show running-config | include "^ptp|^no ptp"
+    # ptp source 192.0.2.1
+    # ptp priority1 100
+    # ptp priority2 120
+    # ptp domain 5
+
+    - name: Override the PTP global configuration with the provided one
+      cisco.nxos.nxos_ptp_global:
+        config:
+          source:
+            ipv4:
+              address: 192.0.2.1
+          priority2: 130
+        state: overridden
+
+    # Task output:
+    # ------------
+    # commands:
+    #   - no ptp domain 5
+    #   - no ptp priority1 100
+    #   - ptp priority2 130
+
+    # After state:
+    # ------------
+    # nxos# show running-config | include "^ptp|^no ptp"
+    # ptp source 192.0.2.1
+    # ptp priority2 130
+
     # Using deleted
 
     # Before state:

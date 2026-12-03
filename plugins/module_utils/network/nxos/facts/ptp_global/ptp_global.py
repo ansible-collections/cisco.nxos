@@ -15,6 +15,8 @@ for a given resource, parsed, and the facts tree is populated
 based on the configuration.
 """
 
+from decimal import Decimal, InvalidOperation
+
 from ansible_collections.ansible.netcommon.plugins.module_utils.network.common import utils
 
 from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.argspec.ptp_global.ptp_global import (
@@ -63,7 +65,12 @@ class Ptp_globalFacts(object):
 
         # the template turns 10.50 into the number 10.5, the device shows two decimals
         for key, value in objs.get("delay_tolerance", {}).items():
-            objs["delay_tolerance"][key] = "{0:.2f}".format(float(value))
+            try:
+                number = Decimal(str(value).strip())
+            except InvalidOperation:
+                continue
+            if number.is_finite():
+                objs["delay_tolerance"][key] = "{0:.2f}".format(number)
 
         ansible_facts["ansible_network_resources"].pop("ptp_global", None)
 
