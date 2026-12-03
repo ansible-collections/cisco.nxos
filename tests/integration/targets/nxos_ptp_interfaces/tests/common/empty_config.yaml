@@ -50,7 +50,7 @@
   register: result
   ignore_errors: true
   cisco.nxos.nxos_ptp_interfaces:
-    running_config: []
+    running_config:
     state: parsed
 
 - ansible.builtin.assert:
