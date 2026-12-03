@@ -231,7 +231,7 @@ class Ptp_global(ResourceModule):
 
     @staticmethod
     def _clean_none(cfg):
-        for key in list(cfg):
+        for key in list(cfg):  # NOSONAR the keys are deleted while looping
             if isinstance(cfg[key], dict):
                 Ptp_global._clean_none(cfg[key])
                 if not cfg[key]:

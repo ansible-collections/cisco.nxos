@@ -24,6 +24,8 @@ from ansible_collections.ansible.netcommon.plugins.module_utils.network.common.r
 
 _ENABLED = "{{ False if negate is defined else True }}"
 _PREFIX = "^(?P<negate>no\\s)?ptp\\s"
+_ADDRESS = "{{ address }}"
+_VRF = "{{ vrf }}"
 
 
 def _value(name, keyword, pattern="\\d+"):
@@ -83,7 +85,7 @@ class Ptp_globalTemplate(NetworkTemplate):
                 re.VERBOSE,
             ),
             "setval": "ptp source {{ source.ipv4.address }} vrf {{ source.ipv4.vrf }}",
-            "result": {"source": {"ipv4": {"address": "{{ address }}", "vrf": "{{ vrf }}"}}},
+            "result": {"source": {"ipv4": {"address": _ADDRESS, "vrf": _VRF}}},
         },
         {
             "name": "source.ipv4",
@@ -95,30 +97,30 @@ class Ptp_globalTemplate(NetworkTemplate):
             ),
             "setval": "ptp source {{ source.ipv4.address }}"
                       "{{ ' vrf ' ~ source.ipv4.vrf if source.ipv4.vrf is defined else '' }}",
-            "result": {"source": {"ipv4": {"address": "{{ address }}"}}},
+            "result": {"source": {"ipv4": {"address": _ADDRESS}}},
         },
         {
             "name": "source.ipv6_vrf",
             "getval": re.compile(
                 r'''
-                ^ptp\ssource\s(?P<address>[0-9a-fA-F:]*:[0-9a-fA-F:.]*)\svrf\s(?P<vrf>\S+)$
+                ^ptp\ssource\s(?P<address>[0-9a-fA-F]*:[0-9a-fA-F:.]*)\svrf\s(?P<vrf>\S+)$
                 ''',
                 re.VERBOSE,
             ),
             "setval": "ptp source {{ source.ipv6.address }} vrf {{ source.ipv6.vrf }}",
-            "result": {"source": {"ipv6": {"address": "{{ address }}", "vrf": "{{ vrf }}"}}},
+            "result": {"source": {"ipv6": {"address": _ADDRESS, "vrf": _VRF}}},
         },
         {
             "name": "source.ipv6",
             "getval": re.compile(
                 r'''
-                ^ptp\ssource\s(?P<address>[0-9a-fA-F:]*:[0-9a-fA-F:.]*)$
+                ^ptp\ssource\s(?P<address>[0-9a-fA-F]*:[0-9a-fA-F:.]*)$
                 ''',
                 re.VERBOSE,
             ),
             "setval": "ptp source {{ source.ipv6.address }}"
                       "{{ ' vrf ' ~ source.ipv6.vrf if source.ipv6.vrf is defined else '' }}",
-            "result": {"source": {"ipv6": {"address": "{{ address }}"}}},
+            "result": {"source": {"ipv6": {"address": _ADDRESS}}},
         },
         _value("domain", "domain"),
         _value("priority1", "priority1"),

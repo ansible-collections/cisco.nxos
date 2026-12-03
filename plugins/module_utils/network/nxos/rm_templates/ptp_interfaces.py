@@ -84,7 +84,7 @@ def _address_list(name, keyword):
             + ")(?:\\snegotiation-schema\\s\\S+)?$",
         ),
         "setval": "ptp " + keyword + " {{ address }}",
-        "result": {_NAME: {name: ["{{ address }}"]}},
+        "result": {_NAME: {name: [_ADDRESS]}},
     }
 
 
@@ -142,7 +142,7 @@ class Ptp_interfacesTemplate(NetworkTemplate):
         {
             # forward and reverse path exclude each other, the last one configured wins
             "name": "asymmetric_delay",
-            "getval": re.compile(r"(?!)"),  # render only
+            "getval": re.compile(r"\b\B"),  # render only
             "setval": "ptp asymmetric-delay"
                       "{{ ' forward-path ' ~ asymmetric_delay.forward_path"
                       " if asymmetric_delay.forward_path is defined"
@@ -179,17 +179,17 @@ class Ptp_interfacesTemplate(NetworkTemplate):
             "name": "ucast_source_ipv4",
             "getval": re.compile(r"^\s+ptp\sucast-source\s(?P<address>\d+\.\d+\.\d+\.\d+)$"),
             "setval": "",
-            "result": {_NAME: {"ucast_source": {"ipv4": "{{ address }}"}}},
+            "result": {_NAME: {"ucast_source": {"ipv4": _ADDRESS}}},
         },
         {
             "name": "ucast_source_ipv6",
-            "getval": re.compile(r"^\s+ptp\sucast-source\s(?P<address>[0-9a-fA-F:]*:[0-9a-fA-F:.]*)$"),
+            "getval": re.compile(r"^\s+ptp\sucast-source\s(?P<address>[0-9a-fA-F]*:[0-9a-fA-F:.]*)$"),
             "setval": "",
-            "result": {_NAME: {"ucast_source": {"ipv6": "{{ address }}"}}},
+            "result": {_NAME: {"ucast_source": {"ipv6": _ADDRESS}}},
         },
         {
             "name": "ucast_source",
-            "getval": re.compile(r"(?!)"),  # render only
+            "getval": re.compile(r"\b\B"),  # render only
             "setval": "ptp ucast-source {{ address }}",
             "result": {},
         },
