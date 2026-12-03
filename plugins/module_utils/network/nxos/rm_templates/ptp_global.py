@@ -9,7 +9,7 @@ from __future__ import absolute_import, division, print_function
 __metaclass__ = type
 
 """
-The Ptp_global parser templates file. This contains
+The PtpGlobal parser templates file. This contains
 a list of parser definitions and associated functions that
 facilitates both facts gathering and native command generation for
 the given network resource.
@@ -70,9 +70,9 @@ def _nested(name, keyword, pattern="\\S+", prefix=""):
     }
 
 
-class Ptp_globalTemplate(NetworkTemplate):
+class PtpGlobalTemplate(NetworkTemplate):
     def __init__(self, lines=None, module=None):
-        super(Ptp_globalTemplate, self).__init__(lines=lines, tmplt=self, module=module)
+        super(PtpGlobalTemplate, self).__init__(lines=lines, tmplt=self, module=module)
 
     # fmt: off
     PARSERS = [

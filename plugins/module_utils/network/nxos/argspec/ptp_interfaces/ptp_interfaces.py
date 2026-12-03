@@ -22,7 +22,7 @@ _INTERVAL = {
 }
 
 
-class Ptp_interfacesArgs(object):  # pylint: disable=R0903
+class PtpInterfacesArgs(object):  # pylint: disable=R0903
     """The arg spec for the nxos_ptp_interfaces module"""
 
     argument_spec = {

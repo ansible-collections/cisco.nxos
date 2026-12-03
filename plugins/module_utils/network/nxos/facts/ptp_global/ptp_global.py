@@ -20,27 +20,27 @@ from decimal import Decimal, InvalidOperation
 from ansible_collections.ansible.netcommon.plugins.module_utils.network.common import utils
 
 from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.argspec.ptp_global.ptp_global import (
-    Ptp_globalArgs,
+    PtpGlobalArgs,
 )
 from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.rm_templates.ptp_global import (
     PROTECT,
-    Ptp_globalTemplate,
+    PtpGlobalTemplate,
 )
 
 
-class Ptp_globalFacts(object):
+class PtpGlobalFacts(object):
     """The nxos ptp_global facts class"""
 
     def __init__(self, module, subspec="config", options="options"):
         self._module = module
-        self.argument_spec = Ptp_globalArgs.argument_spec
+        self.argument_spec = PtpGlobalArgs.argument_spec
 
     def get_config(self, connection):
         # the pattern is anchored so that the lines of the interfaces are not returned
         return connection.get('show running-config | include "^ptp|^no ptp"')
 
     def populate_facts(self, connection, ansible_facts, data=None):
-        """Populate the facts for Ptp_global network resource.
+        """Populate the facts for PtpGlobal network resource.
 
         :param connection: the device connection
         :param ansible_facts: Facts dictionary
@@ -56,7 +56,7 @@ class Ptp_globalFacts(object):
 
         # some lines are displayed with trailing spaces
         lines = [line.rstrip() for line in data.splitlines()]
-        ptp_global_parser = Ptp_globalTemplate(lines=lines, module=self._module)
+        ptp_global_parser = PtpGlobalTemplate(lines=lines, module=self._module)
         objs = ptp_global_parser.parse()
 
         # remove the text that protects the scopes from being turned into numbers by the template

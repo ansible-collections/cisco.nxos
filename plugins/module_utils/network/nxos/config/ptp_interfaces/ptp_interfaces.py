@@ -26,7 +26,7 @@ from ansible_collections.ansible.netcommon.plugins.module_utils.network.common.r
 
 from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.facts.facts import Facts
 from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.rm_templates.ptp_interfaces import (
-    Ptp_interfacesTemplate,
+    PtpInterfacesTemplate,
 )
 from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.utils.utils import (
     normalize_interface,
@@ -73,18 +73,18 @@ def _clean_none(value):
     return value
 
 
-class Ptp_interfaces(ResourceModule):
+class PtpInterfaces(ResourceModule):
     """
     The nxos_ptp_interfaces config class
     """
 
     def __init__(self, module):
-        super(Ptp_interfaces, self).__init__(
+        super(PtpInterfaces, self).__init__(
             empty_fact_val=[],
             facts_module=Facts(module),
             module=module,
             resource="ptp_interfaces",
-            tmplt=Ptp_interfacesTemplate(),
+            tmplt=PtpInterfacesTemplate(),
         )
         self.parsers = [
             "enabled",

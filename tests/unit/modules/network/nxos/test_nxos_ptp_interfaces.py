@@ -106,7 +106,7 @@ class TestNxosPtpInterfacesModule(TestNxosModule):
         self.get_resource_connection = self.mock_get_resource_connection.start()
 
         self.mock_get_config = patch(
-            "ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.facts.ptp_interfaces.ptp_interfaces.Ptp_interfacesFacts.get_config",
+            "ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.facts.ptp_interfaces.ptp_interfaces.PtpInterfacesFacts.get_config",
         )
         self.get_config = self.mock_get_config.start()
 

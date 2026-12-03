@@ -31,7 +31,7 @@ from ansible_collections.ansible.netcommon.plugins.module_utils.network.common.u
 
 from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.facts.facts import Facts
 from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.rm_templates.ptp_global import (
-    Ptp_globalTemplate,
+    PtpGlobalTemplate,
 )
 
 
@@ -113,18 +113,18 @@ def _drop(cfg, key):
             del parent[part]
 
 
-class Ptp_global(ResourceModule):
+class PtpGlobal(ResourceModule):
     """
     The nxos_ptp_global config class
     """
 
     def __init__(self, module):
-        super(Ptp_global, self).__init__(
+        super(PtpGlobal, self).__init__(
             empty_fact_val={},
             facts_module=Facts(module),
             module=module,
             resource="ptp_global",
-            tmplt=Ptp_globalTemplate(),
+            tmplt=PtpGlobalTemplate(),
         )
         self.parsers = [
             "source.ipv4",
@@ -233,7 +233,7 @@ class Ptp_global(ResourceModule):
     def _clean_none(cfg):
         for key in list(cfg):  # NOSONAR the keys are deleted while looping
             if isinstance(cfg[key], dict):
-                Ptp_global._clean_none(cfg[key])
+                PtpGlobal._clean_none(cfg[key])
                 if not cfg[key]:
                     del cfg[key]
             elif cfg[key] is None:

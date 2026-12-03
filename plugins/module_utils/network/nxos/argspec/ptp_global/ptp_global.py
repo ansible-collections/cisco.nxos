@@ -13,7 +13,7 @@ The arg spec for the nxos_ptp_global module
 """
 
 
-class Ptp_globalArgs(object):  # pylint: disable=R0903
+class PtpGlobalArgs(object):  # pylint: disable=R0903
     """The arg spec for the nxos_ptp_global module"""
 
     argument_spec = {

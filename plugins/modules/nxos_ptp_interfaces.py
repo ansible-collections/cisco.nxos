@@ -476,10 +476,10 @@ parsed:
 from ansible.module_utils.basic import AnsibleModule
 
 from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.argspec.ptp_interfaces.ptp_interfaces import (
-    Ptp_interfacesArgs,
+    PtpInterfacesArgs,
 )
 from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.config.ptp_interfaces.ptp_interfaces import (
-    Ptp_interfaces,
+    PtpInterfaces,
 )
 
 
@@ -490,7 +490,7 @@ def main():
     :returns: the result from module invocation
     """
     module = AnsibleModule(
-        argument_spec=Ptp_interfacesArgs.argument_spec,
+        argument_spec=PtpInterfacesArgs.argument_spec,
         mutually_exclusive=[["config", "running_config"]],
         required_if=[
             ["state", "merged", ["config"]],
@@ -502,7 +502,7 @@ def main():
         supports_check_mode=True,
     )
 
-    result = Ptp_interfaces(module).execute_module()
+    result = PtpInterfaces(module).execute_module()
     module.exit_json(**result)
 
 

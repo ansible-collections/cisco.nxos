@@ -9,7 +9,7 @@ from __future__ import absolute_import, division, print_function
 __metaclass__ = type
 
 """
-The Ptp_interfaces parser templates file. This contains
+The PtpInterfaces parser templates file. This contains
 a list of parser definitions and associated functions that
 facilitates both facts gathering and native command generation for
 the given network resource.
@@ -88,9 +88,9 @@ def _address_list(name, keyword):
     }
 
 
-class Ptp_interfacesTemplate(NetworkTemplate):
+class PtpInterfacesTemplate(NetworkTemplate):
     def __init__(self, lines=None, module=None):
-        super(Ptp_interfacesTemplate, self).__init__(lines=lines, tmplt=self, module=module)
+        super(PtpInterfacesTemplate, self).__init__(lines=lines, tmplt=self, module=module)
 
     # fmt: off
     PARSERS = [

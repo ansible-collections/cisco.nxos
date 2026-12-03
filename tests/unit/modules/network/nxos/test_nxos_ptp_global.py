@@ -89,7 +89,7 @@ class TestNxosPtpGlobalModule(TestNxosModule):
         self.get_resource_connection = self.mock_get_resource_connection.start()
 
         self.mock_get_config = patch(
-            "ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.facts.ptp_global.ptp_global.Ptp_globalFacts.get_config",
+            "ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.facts.ptp_global.ptp_global.PtpGlobalFacts.get_config",
         )
         self.get_config = self.mock_get_config.start()
 
@@ -121,7 +121,7 @@ class TestNxosPtpGlobalModule(TestNxosModule):
         # a value that is not a number must not stop the facts with a traceback
         parse = (
             "ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.rm_templates."
-            "ptp_global.Ptp_globalTemplate.parse"
+            "ptp_global.PtpGlobalTemplate.parse"
         )
         with patch(parse) as parser:
             parser.return_value = {

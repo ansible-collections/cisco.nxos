@@ -18,10 +18,10 @@ based on the configuration.
 from ansible_collections.ansible.netcommon.plugins.module_utils.network.common import utils
 
 from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.argspec.ptp_interfaces.ptp_interfaces import (
-    Ptp_interfacesArgs,
+    PtpInterfacesArgs,
 )
 from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.rm_templates.ptp_interfaces import (
-    Ptp_interfacesTemplate,
+    PtpInterfacesTemplate,
 )
 from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.utils.utils import (
     normalize_interface,
@@ -32,19 +32,19 @@ from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.utils.util
 ADDRESS_LISTS = ("master", "slave")
 
 
-class Ptp_interfacesFacts(object):
+class PtpInterfacesFacts(object):
     """The nxos ptp_interfaces facts class"""
 
     def __init__(self, module, subspec="config", options="options"):
         self._module = module
-        self.argument_spec = Ptp_interfacesArgs.argument_spec
+        self.argument_spec = PtpInterfacesArgs.argument_spec
 
     def get_config(self, connection):
         # only the interface lines and the ptp lines of the interfaces are returned
         return connection.get('show running-config | include "^interface|^  ptp"')
 
     def populate_facts(self, connection, ansible_facts, data=None):
-        """Populate the facts for Ptp_interfaces network resource.
+        """Populate the facts for PtpInterfaces network resource.
 
         :param connection: the device connection
         :param ansible_facts: Facts dictionary
@@ -60,7 +60,7 @@ class Ptp_interfacesFacts(object):
 
         # some lines are displayed with trailing spaces
         lines = [line.rstrip() for line in data.splitlines()]
-        parser = Ptp_interfacesTemplate(lines=lines, module=self._module)
+        parser = PtpInterfacesTemplate(lines=lines, module=self._module)
         objs = []
         for entry in parser.parse().values():
             # an interface without ptp lines is only a header
