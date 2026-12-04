@@ -1,0 +1,21 @@
+feature ssh
+no feature nxapi
+feature bash-shell
+feature tacacs+
+feature ospf
+feature bgp
+feature pim
+feature udld
+feature interface-vlan
+feature vn-segment-vlan-based
+no feature tap-aggregation
+feature lacp
+feature vpc
+feature nv overlay
+feature intersight
+feature icam
+feature password encryption aes
+feature ntp
+feature signature-verification
+no feature scp-server
+no feature sftp-server

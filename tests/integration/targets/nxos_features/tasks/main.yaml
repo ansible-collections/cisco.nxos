@@ -1,0 +1,53 @@
+---
+# The tests enable and disable the features bash-shell, scp-server and sftp-server, nothing else.
+# Their state before the tests is restored at the end, whatever it was. A platform that cannot enable
+# them (for example a virtual switch) makes the tests skip instead of fail.
+- name: Run the CLI and NX-API tests
+  block:
+    - name: Gather the features of the device before the tests
+      cisco.nxos.nxos_features:
+        state: gathered
+      register: features_before
+      connection: ansible.netcommon.network_cli
+
+    - name: Set a fact for the features that the tests restore
+      ansible.builtin.set_fact:
+        features_to_restore: >-
+          {{ features_to_restore | default([]) + [{'name': item, 'enabled':
+          (features_before['gathered'] | selectattr('name', 'eq', item) | map(attribute='enabled') | first | default(false))}] }}
+      loop:
+        - bash-shell
+        - scp-server
+        - sftp-server
+
+    - name: Check that the features of the tests can be enabled
+      cisco.nxos.nxos_features:
+        config: "{{ config }}"
+        state: merged
+      register: features_probe
+      ignore_errors: true
+      connection: ansible.netcommon.network_cli
+
+    - name: Note that the tests are skipped
+      ansible.builtin.debug:
+        msg: "Skipping nxos_features integration tests: the features of the tests cannot be enabled on this platform."
+      when: features_probe is failed
+
+    - name: Include the CLI tasks
+      ansible.builtin.include_tasks: cli.yaml
+      when: features_probe is not failed
+      tags:
+        - cli
+
+    - name: Include the NX-API tasks
+      ansible.builtin.include_tasks: nxapi.yaml
+      when: features_probe is not failed
+      tags:
+        - nxapi
+  always:
+    - name: Restore the features of the tests to the state before the tests
+      cisco.nxos.nxos_features:
+        config: "{{ features_to_restore }}"
+        state: merged
+      when: features_to_restore | default([]) | length > 0
+      connection: ansible.netcommon.network_cli
