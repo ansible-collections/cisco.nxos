@@ -1,0 +1,5 @@
+ip pim rp-address 192.0.2.1 group-list 239.255.250.0/24
+ip pim rp-address 192.0.2.2 prefix-list PL_PIMTEST
+ip pim rp-address 192.0.2.4 group-list 239.255.252.0/24 bidir
+ip pim log-neighbor-changes
+ip pim anycast-rp 192.0.2.10 192.0.2.11
