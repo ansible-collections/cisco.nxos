@@ -1,0 +1,6 @@
+---
+testcase: "[^_].*"
+# The interfaces come from prepare_nxos_tests. These are the fallbacks for a run without it.
+nxos_int1: Ethernet1/1
+nxos_int2: Ethernet1/2
+nxos_int3: Ethernet1/3
