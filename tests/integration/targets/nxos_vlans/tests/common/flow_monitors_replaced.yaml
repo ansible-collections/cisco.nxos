@@ -1,0 +1,56 @@
+---
+- ansible.builtin.debug:
+    msg: Start nxos_vlans flow_monitors replaced integration tests connection={{ ansible_connection }}
+
+- ansible.builtin.include_tasks: _flow_setup.yaml
+
+- block:
+    - ansible.builtin.include_tasks: _flow_populate.yaml
+
+    - name: Replace the flow monitors of a vlan, the vlan settings stay
+      register: result
+      cisco.nxos.nxos_vlans: &replaced
+        config:
+          - vlan_id: 3900
+            name: flow3900
+            flow_monitors:
+              - monitor: nfm_m4b
+        state: replaced
+
+    - ansible.builtin.assert:
+        that:
+          - result.changed == true
+          - result.commands == expected
+          - >-
+            (result.after | selectattr('vlan_id', 'equalto', 3900) | first).flow_monitors | default([])
+            | sort(attribute='monitor') | map(attribute='monitor') | list == ['nfm_m4b']
+      vars:
+        expected:
+          - vlan configuration 3900
+          - no ip flow monitor nfm_m4 input
+          - no ipv6 flow monitor nfm_m6 input
+          - vlan configuration 3900
+          - ip flow monitor nfm_m4b input
+
+    - name: Replace a vlan without the option, the flow monitors are removed
+      register: result
+      cisco.nxos.nxos_vlans:
+        config:
+          - vlan_id: 3901
+        state: replaced
+
+    - ansible.builtin.assert:
+        that:
+          - result.commands == ['vlan configuration 3901', 'no ip flow monitor nfm_m4 input']
+
+    - name: Idempotence - replaced
+      register: result
+      cisco.nxos.nxos_vlans: *replaced
+
+    - ansible.builtin.assert:
+        that:
+          - result.changed == false
+          - result.commands | length == 0
+
+  always:
+    - ansible.builtin.include_tasks: _flow_teardown.yaml

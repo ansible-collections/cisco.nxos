@@ -1,0 +1,15 @@
+---
+- name: Populate the flow monitors of the vlans
+  cisco.nxos.nxos_config:
+    parents: "vlan configuration {{ item.vlan }}"
+    lines: "{{ item.lines }}"
+  loop:
+    - vlan: 3900
+      lines:
+        - ip flow monitor nfm_m4 input
+        - ipv6 flow monitor nfm_m6 input
+    - vlan: 3901
+      lines:
+        - ip flow monitor nfm_m4 input
+  vars:
+    ansible_connection: ansible.netcommon.network_cli

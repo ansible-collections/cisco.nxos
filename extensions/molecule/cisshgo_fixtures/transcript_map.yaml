@@ -583,6 +583,12 @@ platforms:
       no system vlan nve-overlay id 3802: transcripts/common/generic_empty_return.txt
       no system vlan nve-overlay id 3803: transcripts/common/generic_empty_return.txt
       no system vlan nve-overlay id 3804: transcripts/common/generic_empty_return.txt
+      vlan configuration 3: transcripts/common/generic_empty_return.txt
+      vlan configuration 4: transcripts/common/generic_empty_return.txt
+      ipv6 flow monitor MON6 input: transcripts/common/generic_empty_return.txt
+      no ipv6 flow monitor MON6 input: transcripts/common/generic_empty_return.txt
+      no ip flow monitor MON4 input: transcripts/common/generic_empty_return.txt
+      no vlan 4: transcripts/common/generic_empty_return.txt
     context_search:
       configure terminal: (config)#
       vlan: (config-vlan)#
@@ -3229,6 +3235,145 @@ scenarios:
         transcript: transcripts/nxos_vlans/scenarios/deleted/after.txt
       - command: show running-config | section ^vlan
         transcript: transcripts/nxos_vlans/scenarios/deleted/after_secondary.txt
+      - command: show running-config | include nve-overlay
+        transcript: transcripts/nxos_vlans/empty_nve_overlay.txt
+  nxos-vlans-flow-gathered:
+    platform: nxos_vlans
+    sequence:
+      - command: show vlan | json-pretty
+        transcript: transcripts/nxos_vlans/scenarios/flow_states/before.txt
+      - command: show running-config | section ^vlan
+        transcript: transcripts/nxos_vlans/scenarios/flow_states/before_secondary.txt
+      - command: show running-config | include nve-overlay
+        transcript: transcripts/nxos_vlans/empty_nve_overlay.txt
+      - command: show vlan | json-pretty
+        transcript: transcripts/nxos_vlans/scenarios/flow_states/before.txt
+      - command: show running-config | section ^vlan
+        transcript: transcripts/nxos_vlans/scenarios/flow_states/before_secondary.txt
+      - command: show running-config | include nve-overlay
+        transcript: transcripts/nxos_vlans/empty_nve_overlay.txt
+  nxos-vlans-flow-merged:
+    platform: nxos_vlans
+    sequence:
+      - command: show vlan | json-pretty
+        transcript: transcripts/nxos_vlans/scenarios/flow_states/before.txt
+      - command: show running-config | section ^vlan
+        transcript: transcripts/nxos_vlans/scenarios/flow_states/before_secondary.txt
+      - command: show running-config | include nve-overlay
+        transcript: transcripts/nxos_vlans/empty_nve_overlay.txt
+      - command: configure terminal
+        transcript: transcripts/common/generic_empty_return.txt
+      - command: end
+        transcript: transcripts/common/generic_empty_return.txt
+      - command: show vlan | json-pretty
+        transcript: transcripts/nxos_vlans/scenarios/flow_states/merged.txt
+      - command: show running-config | section ^vlan
+        transcript: transcripts/nxos_vlans/scenarios/flow_states/merged_secondary.txt
+      - command: show running-config | include nve-overlay
+        transcript: transcripts/nxos_vlans/empty_nve_overlay.txt
+      - command: show vlan | json-pretty
+        transcript: transcripts/nxos_vlans/scenarios/flow_states/merged.txt
+      - command: show running-config | section ^vlan
+        transcript: transcripts/nxos_vlans/scenarios/flow_states/merged_secondary.txt
+      - command: show running-config | include nve-overlay
+        transcript: transcripts/nxos_vlans/empty_nve_overlay.txt
+      - command: show vlan | json-pretty
+        transcript: transcripts/nxos_vlans/scenarios/flow_states/merged.txt
+      - command: show running-config | section ^vlan
+        transcript: transcripts/nxos_vlans/scenarios/flow_states/merged_secondary.txt
+      - command: show running-config | include nve-overlay
+        transcript: transcripts/nxos_vlans/empty_nve_overlay.txt
+  nxos-vlans-flow-replaced:
+    platform: nxos_vlans
+    sequence:
+      - command: show vlan | json-pretty
+        transcript: transcripts/nxos_vlans/scenarios/flow_states/before.txt
+      - command: show running-config | section ^vlan
+        transcript: transcripts/nxos_vlans/scenarios/flow_states/before_secondary.txt
+      - command: show running-config | include nve-overlay
+        transcript: transcripts/nxos_vlans/empty_nve_overlay.txt
+      - command: configure terminal
+        transcript: transcripts/common/generic_empty_return.txt
+      - command: end
+        transcript: transcripts/common/generic_empty_return.txt
+      - command: show vlan | json-pretty
+        transcript: transcripts/nxos_vlans/scenarios/flow_states/replaced.txt
+      - command: show running-config | section ^vlan
+        transcript: transcripts/nxos_vlans/scenarios/flow_states/replaced_secondary.txt
+      - command: show running-config | include nve-overlay
+        transcript: transcripts/nxos_vlans/empty_nve_overlay.txt
+      - command: show vlan | json-pretty
+        transcript: transcripts/nxos_vlans/scenarios/flow_states/replaced.txt
+      - command: show running-config | section ^vlan
+        transcript: transcripts/nxos_vlans/scenarios/flow_states/replaced_secondary.txt
+      - command: show running-config | include nve-overlay
+        transcript: transcripts/nxos_vlans/empty_nve_overlay.txt
+      - command: show vlan | json-pretty
+        transcript: transcripts/nxos_vlans/scenarios/flow_states/replaced.txt
+      - command: show running-config | section ^vlan
+        transcript: transcripts/nxos_vlans/scenarios/flow_states/replaced_secondary.txt
+      - command: show running-config | include nve-overlay
+        transcript: transcripts/nxos_vlans/empty_nve_overlay.txt
+  nxos-vlans-flow-overridden:
+    platform: nxos_vlans
+    sequence:
+      - command: show vlan | json-pretty
+        transcript: transcripts/nxos_vlans/scenarios/flow_states/before.txt
+      - command: show running-config | section ^vlan
+        transcript: transcripts/nxos_vlans/scenarios/flow_states/before_secondary.txt
+      - command: show running-config | include nve-overlay
+        transcript: transcripts/nxos_vlans/empty_nve_overlay.txt
+      - command: configure terminal
+        transcript: transcripts/common/generic_empty_return.txt
+      - command: end
+        transcript: transcripts/common/generic_empty_return.txt
+      - command: show vlan | json-pretty
+        transcript: transcripts/nxos_vlans/scenarios/flow_states/overridden.txt
+      - command: show running-config | section ^vlan
+        transcript: transcripts/nxos_vlans/scenarios/flow_states/overridden_secondary.txt
+      - command: show running-config | include nve-overlay
+        transcript: transcripts/nxos_vlans/empty_nve_overlay.txt
+      - command: show vlan | json-pretty
+        transcript: transcripts/nxos_vlans/scenarios/flow_states/overridden.txt
+      - command: show running-config | section ^vlan
+        transcript: transcripts/nxos_vlans/scenarios/flow_states/overridden_secondary.txt
+      - command: show running-config | include nve-overlay
+        transcript: transcripts/nxos_vlans/empty_nve_overlay.txt
+      - command: show vlan | json-pretty
+        transcript: transcripts/nxos_vlans/scenarios/flow_states/overridden.txt
+      - command: show running-config | section ^vlan
+        transcript: transcripts/nxos_vlans/scenarios/flow_states/overridden_secondary.txt
+      - command: show running-config | include nve-overlay
+        transcript: transcripts/nxos_vlans/empty_nve_overlay.txt
+  nxos-vlans-flow-deleted:
+    platform: nxos_vlans
+    sequence:
+      - command: show vlan | json-pretty
+        transcript: transcripts/nxos_vlans/scenarios/flow_states/before.txt
+      - command: show running-config | section ^vlan
+        transcript: transcripts/nxos_vlans/scenarios/flow_states/before_secondary.txt
+      - command: show running-config | include nve-overlay
+        transcript: transcripts/nxos_vlans/empty_nve_overlay.txt
+      - command: configure terminal
+        transcript: transcripts/common/generic_empty_return.txt
+      - command: end
+        transcript: transcripts/common/generic_empty_return.txt
+      - command: show vlan | json-pretty
+        transcript: transcripts/nxos_vlans/scenarios/flow_states/deleted.txt
+      - command: show running-config | section ^vlan
+        transcript: transcripts/nxos_vlans/scenarios/flow_states/deleted_secondary.txt
+      - command: show running-config | include nve-overlay
+        transcript: transcripts/nxos_vlans/empty_nve_overlay.txt
+      - command: show vlan | json-pretty
+        transcript: transcripts/nxos_vlans/scenarios/flow_states/deleted.txt
+      - command: show running-config | section ^vlan
+        transcript: transcripts/nxos_vlans/scenarios/flow_states/deleted_secondary.txt
+      - command: show running-config | include nve-overlay
+        transcript: transcripts/nxos_vlans/empty_nve_overlay.txt
+      - command: show vlan | json-pretty
+        transcript: transcripts/nxos_vlans/scenarios/flow_states/deleted.txt
+      - command: show running-config | section ^vlan
+        transcript: transcripts/nxos_vlans/scenarios/flow_states/deleted_secondary.txt
       - command: show running-config | include nve-overlay
         transcript: transcripts/nxos_vlans/empty_nve_overlay.txt
   nxos-vlans-nve-overlay-gathered:
