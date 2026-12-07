@@ -1749,6 +1749,62 @@ class TestNxosInterfacesModule(TestNxosModule):
         result = self.execute_module(changed=True)
         self.assertEqual(result["commands"], ["interface Ethernet1/49", "medium p2p"])
 
+    def _switchport(self, running=()):
+        """Mock an Ethernet1/49 that is a switchport (the platform default is routed)."""
+        self.exec_get_defaults.return_value = {
+            "default_mode": "layer3",
+            "L2_enabled": False,
+        }
+        self.execute_show_command.return_value = "interface Ethernet1/49\n  switchport\n" + "".join(
+            "  %s\n" % line for line in running
+        )
+
+    def test_nxos_interfaces_switchport_to_routed_with_medium_and_port_type(self):
+        """'port-type fabric' is accepted on a switchport, 'medium p2p' only on a routed port.
+
+        Checked on N9K-C93180YC-FX, NX-OS 10.6(4): `port-type fabric` works while the interface is a
+        switchport and is kept by `no switchport`, `medium p2p` is rejected on a switchport
+        (Invalid command), so it has to come after `no switchport`.
+        """
+        self._switchport()
+        set_module_args(
+            dict(
+                config=[
+                    dict(name="Ethernet1/49", mode="layer3", medium="p2p", port_type="fabric"),
+                ],
+                state="merged",
+            ),
+        )
+        result = self.execute_module(changed=True)
+        self.assertEqual(
+            result["commands"],
+            ["interface Ethernet1/49", "port-type fabric", "no switchport", "medium p2p"],
+        )
+
+    def test_nxos_interfaces_routed_to_switchport_removes_medium_first(self):
+        """'no medium p2p' is rejected on a switchport (the device drops the medium by itself), so it is sent first."""
+        for state, config in (
+            ("replaced", dict(name="Ethernet1/49", mode="layer2")),
+            ("overridden", dict(name="Ethernet1/49", mode="layer2")),
+            ("merged", dict(name="Ethernet1/49", mode="layer2", medium="broadcast")),
+        ):
+            self._fabric_port(["medium p2p"])
+            set_module_args(dict(config=[config], state=state))
+            result = self.execute_module(changed=True)
+            commands = result["commands"]
+            self.assertIn("no medium p2p", commands, state)
+            self.assertLess(commands.index("no medium p2p"), commands.index("switchport"), state)
+
+    def test_nxos_interfaces_deleted_removes_medium_before_the_mode(self):
+        self._fabric_port(["switchport", "medium p2p"])
+        set_module_args(dict(state="deleted"))
+        result = self.execute_module(changed=True)
+        commands = result["commands"]
+        self.assertIn("no medium p2p", commands)
+        if "switchport" in commands or "no switchport" in commands:
+            mode = "switchport" if "switchport" in commands else "no switchport"
+            self.assertLess(commands.index("no medium p2p"), commands.index(mode))
+
     def test_nxos_interfaces_medium_p2p_idempotent(self):
         self._fabric_port(["medium p2p"])
         set_module_args(

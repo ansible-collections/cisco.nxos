@@ -232,6 +232,25 @@ class Interfaces(ResourceModule):
         begin = len(self.commands)
         self.compare(parsers=self.parsers, want=want, have=have)
 
+        # Handle 'medium' separately because its default (broadcast) does not appear in
+        # running-config; only 'medium p2p' appears. NX-OS rejects a bare 'no medium', so
+        # going back to broadcast is done with 'no medium p2p'. That command is only accepted
+        # on a routed port, so it is sent before the mode: a port that becomes a switchport
+        # loses 'medium p2p' by itself and rejects the command afterwards.
+        want_medium = want.get("medium")
+        have_medium = have.get("medium") or "broadcast"
+        if have_medium == "p2p" and (
+            want_medium == "broadcast"
+            or (
+                want_medium is None
+                and (
+                    self.state in ["replaced", "overridden"]
+                    or (not want and self.state == "deleted")
+                )
+            )
+        ):
+            self.addcmd(have, "medium", True)
+
         # Handle the 'mode' state separately
         want_mode = want.get("mode")
         # Only treat the platform-wide default as the interface's current mode
@@ -292,20 +311,9 @@ class Interfaces(ResourceModule):
                 # Restore default: remove "no negotiate auto"
                 self.addcmd(have, "negotiate_auto", False)
 
-        # Handle 'medium' separately because its default (broadcast) does not appear in
-        # running-config; only 'medium p2p' appears. NX-OS rejects a bare 'no medium', so
-        # going back to broadcast is done with 'no medium p2p'.
-        want_medium = want.get("medium")
-        have_medium = have.get("medium") or "broadcast"
-        if want_medium is not None:
-            if want_medium != have_medium:
-                if want_medium == "p2p":
-                    self.addcmd(want, "medium", False)
-                else:
-                    self.addcmd(have, "medium", True)
-        elif self.state in ["replaced", "overridden"] or (not want and self.state == "deleted"):
-            if have_medium == "p2p":
-                self.addcmd(have, "medium", True)
+        # 'medium p2p' is set after the mode: the device only accepts it on a routed port.
+        if want_medium == "p2p" and have_medium != "p2p":
+            self.addcmd(want, "medium", False)
 
         if len(self.commands) != begin:
             self.commands.insert(begin, self._tmplt.render(want or have, "name", False))
