@@ -1,30 +1,57 @@
 ---
 # PTP needs 'feature ptp'. Enabling it is the only prerequisite, a platform without PTP
-# support (for example a virtual switch) makes the tests skip instead of fail.
+# support makes the tests skip instead of fail.
+# A virtual Nexus 9000v does not survive the sequence of these tests: after 'no ptp' on an
+# interface the next 'interface <name>' command is answered with 'Invalid range' or hangs
+# until the command timeout (seen on NX-OS 10.4(2), in the CI lab and on a second CML device).
+# The tests are skipped there, nothing is sent to the device.
 - name: Run the CLI and NX-API tests
   block:
+    - name: Read the chassis of the device
+      cisco.nxos.nxos_command:
+        commands:
+          - show version | json
+      register: ptp_version
+      ignore_errors: true
+      connection: ansible.netcommon.network_cli
+
+    - name: Set a fact for a virtual switch
+      ansible.builtin.set_fact:
+        ptp_virtual: >-
+          {{ ptp_version is not failed
+          and (ptp_version.stdout[0].chassis_id | default(''))
+          is search('(?i)9000v|C9[0-9]00v|NX-OSv|titanium') }}
+
     - name: Enable 'feature ptp'
       cisco.nxos.nxos_feature:
         feature: ptp
         state: enabled
       register: ptp_feature
       ignore_errors: true
+      when: not ptp_virtual | bool
       connection: ansible.netcommon.network_cli
+
+    - name: Set a fact for running the tests
+      ansible.builtin.set_fact:
+        ptp_run: "{{ not ptp_virtual | bool and ptp_feature is not failed }}"
 
     - name: Note that the tests are skipped
       ansible.builtin.debug:
-        msg: "Skipping nxos_ptp_interfaces integration tests: 'feature ptp' cannot be enabled on this platform."
-      when: ptp_feature is failed
+        msg: >-
+          Skipping nxos_ptp_interfaces integration tests:
+          {{ 'the device is a virtual switch, which does not take PTP on interfaces reliably'
+          if ptp_virtual | bool else "'feature ptp' cannot be enabled on this platform" }}.
+      when: not ptp_run | bool
 
     - name: Include the CLI tasks
       ansible.builtin.include_tasks: cli.yaml
-      when: ptp_feature is not failed
+      when: ptp_run | bool
       tags:
         - cli
 
     - name: Include the NX-API tasks
       ansible.builtin.include_tasks: nxapi.yaml
-      when: ptp_feature is not failed
+      when: ptp_run | bool
       tags:
         - nxapi
   always:
@@ -32,7 +59,7 @@
       cisco.nxos.nxos_ptp_interfaces:
         state: deleted
       failed_when: false
-      when: ptp_feature is defined and ptp_feature is not failed
+      when: ptp_run | default(false) | bool
       connection: ansible.netcommon.network_cli
 
     - name: Remove the PTP source address
@@ -40,7 +67,7 @@
         lines:
           - no ptp source 192.0.2.1
       failed_when: false
-      when: ptp_feature is defined and ptp_feature is not failed
+      when: ptp_run | default(false) | bool
       connection: ansible.netcommon.network_cli
 
     - name: Disable 'feature ptp' when the tests enabled it
@@ -49,7 +76,6 @@
         state: disabled
       failed_when: false
       when:
-        - ptp_feature is defined
-        - ptp_feature is not failed
+        - ptp_run | default(false) | bool
         - ptp_feature is changed
       connection: ansible.netcommon.network_cli
