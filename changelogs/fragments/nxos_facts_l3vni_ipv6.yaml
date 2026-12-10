@@ -1,0 +1,3 @@
+---
+bugfixes:
+  - nxos_facts - skip interfaces listed in ``show ipv6 interface`` but missing from ``show interface``, such as L3 VNIs, instead of failing with a KeyError.

@@ -332,7 +332,9 @@ class Interfaces(FactsBase):
                         row_intf = [row_intf]
                     for item in row_intf:
                         name = item["intf-name"]
-                        intf = self.facts["interfaces"][name]
+                        intf = self.facts["interfaces"].get(name)
+                        if intf is None:
+                            continue
                         intf["ipv6"] = self.transform_dict(item, self.INTERFACE_IPV6_MAP)
 
                         # Check for IPv6 address: top-level addr or TABLE_addr/ROW_addr
