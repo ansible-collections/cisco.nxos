@@ -68,6 +68,56 @@ class TestNxosBgpGlobalModule(TestNxosModule):
         result = self.execute_module(changed=True)
         self.assertEqual(result["commands"], ["router bgp 65563"])
 
+    def test_nxos_bgp_global_graceful_restart_merged_idempotent(self):
+        # graceful-restart enabled on the device must show up in gathered facts,
+        # otherwise merged re-sends the command on every run
+        run_cfg = dedent(
+            """\
+            router bgp 65535
+              graceful-restart
+            """,
+        )
+        self.get_config.return_value = run_cfg
+        self.cfg_get_config.return_value = run_cfg
+
+        set_module_args(
+            dict(
+                config=dict(
+                    as_number="65535",
+                    graceful_restart=dict(set=True),
+                ),
+                state="merged",
+            ),
+            ignore_provider_arg,
+        )
+        result = self.execute_module(changed=False)
+        self.assertEqual(result["commands"], [])
+
+    def test_nxos_bgp_global_graceful_restart_replaced(self):
+        # replaced must be able to remove an enabled graceful-restart
+        run_cfg = dedent(
+            """\
+            router bgp 65535
+              graceful-restart
+            """,
+        )
+        self.get_config.return_value = run_cfg
+        self.cfg_get_config.return_value = run_cfg
+
+        set_module_args(
+            dict(
+                config=dict(as_number="65535"),
+                state="replaced",
+            ),
+            ignore_provider_arg,
+        )
+        commands = [
+            "router bgp 65535",
+            "no graceful-restart",
+        ]
+        result = self.execute_module(changed=True)
+        self.assertEqual(set(result["commands"]), set(commands))
+
     def test_nxos_bgp_global_merged(self):
         set_module_args(
             dict(

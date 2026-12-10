@@ -1,0 +1,3 @@
+---
+bugfixes:
+  - nxos_bgp_global - fix ``graceful_restart`` facts gathering so an enabled ``graceful-restart`` line is reflected in gathered/parsed state, keeps the module idempotent when merging ``graceful_restart.set`` and lets ``replaced``/``overridden`` remove an enabled graceful-restart.
