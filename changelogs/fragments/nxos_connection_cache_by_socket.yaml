@@ -1,0 +1,5 @@
+---
+bugfixes:
+  - Cache NX-OS module connections by socket path so loops delegated to multiple
+    devices do not reuse the first device's connection
+    (https://github.com/ansible-collections/cisco.nxos/issues/1152).
