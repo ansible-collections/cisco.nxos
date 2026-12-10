@@ -48,6 +48,7 @@ class Ospfv2(ResourceModule):
             "auto_cost",
             "graceful_restart.set",
             "graceful_restart.helper_disable",
+            "graceful_restart.grace_period",
             "isolate",
             "log_adjacency_changes",
             "max_lsa",

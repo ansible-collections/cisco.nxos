@@ -1,0 +1,3 @@
+---
+bugfixes:
+  - nxos_ospfv2 - fix ``graceful_restart.grace_period`` being silently ignored, the parser was missing from the compared attribute list and its setval rendered the ``helper-disable`` command instead of ``graceful-restart grace-period``.
