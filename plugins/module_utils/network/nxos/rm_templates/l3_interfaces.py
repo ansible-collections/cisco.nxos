@@ -142,7 +142,7 @@ class L3_interfacesTemplate(NetworkTemplate):
                 r"""
                 \s+ip\sunnumbered
                 \s+(?P<unnumbered>\S+)
-                $""", re.VERBOSE,
+                \s*$""", re.VERBOSE,
             ),
             "setval": "ip unnumbered {{ unnumbered }}",
             "result": {

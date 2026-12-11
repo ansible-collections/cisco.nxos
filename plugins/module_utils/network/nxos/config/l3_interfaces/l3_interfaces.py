@@ -86,7 +86,7 @@ class L3_interfaces(ResourceModule):
         """Generate configuration commands to send based on
         want, have and desired state.
         """
-
+        self._validate_want(self.want)
         wantd = self.convert_list_to_dict(self.want)
         haved = self.convert_list_to_dict(self.have)
 
@@ -107,6 +107,28 @@ class L3_interfaces(ResourceModule):
 
         for k, want in wantd.items():
             self._compare(want=want, have=haved.pop(k, {}))
+
+    def _validate_want(self, want):
+        """Reject line breaks and duplicate normalized interface names in desired config."""
+        seen = set()
+        for idx, entry in enumerate(want or []):
+            name = entry.get("name")
+            if isinstance(name, str) and ("\r" in name or "\n" in name):
+                self._module.fail_json(
+                    msg="config[%d].name must not contain line breaks." % idx,
+                )
+            unnumbered = entry.get("unnumbered")
+            if isinstance(unnumbered, str) and ("\r" in unnumbered or "\n" in unnumbered):
+                self._module.fail_json(
+                    msg="config[%d].unnumbered must not contain line breaks." % idx,
+                )
+            if name:
+                norm_name = normalize_interface(name)
+                if norm_name in seen:
+                    self._module.fail_json(
+                        msg="Duplicate interface '%s' in config." % norm_name,
+                    )
+                seen.add(norm_name)
 
     def _compare(self, want, have):
         """Leverages the base class `compare()` method and

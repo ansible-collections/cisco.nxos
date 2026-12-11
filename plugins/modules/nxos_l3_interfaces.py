@@ -84,13 +84,11 @@ options:
       unnumbered:
         description:
         - Borrow the IPv4 address of another interface (C(ip unnumbered)), for example C(loopback0).
-        - The interface needs C(medium p2p), see the I(medium) option of M(cisco.nxos.nxos_interfaces) for the
-          point-to-point medium. The device rejects C(ip unnumbered) otherwise.
-        - C(ip unnumbered) and C(ip address) replace each other on the device. With I(state) C(replaced) or
-          C(overridden) the addresses of the interface are removed when I(unnumbered) is set and the setting is
-          removed when only addresses are given.
-        - Cannot be combined with I(ipv4) for the same interface. To change an interface from addresses to
-          I(unnumbered), give only I(unnumbered).
+        - Requires C(medium p2p) on the interface; configure I(medium) with C(cisco.nxos.nxos_interfaces).
+        - C(ip unnumbered) and C(ip address) are mutually exclusive on NX-OS. With I(state) C(replaced) or
+          C(overridden), existing IPv4 addresses are removed before setting I(unnumbered), and I(unnumbered) is
+          removed when only I(ipv4) addresses are provided.
+        - Cannot be combined with I(ipv4) for the same interface.
         type: str
         version_added: 14.1.0
       port_unreachable:

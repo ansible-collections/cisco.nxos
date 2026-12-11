@@ -1206,3 +1206,63 @@ class TestNxosL3InterfaceModule(TestNxosModule):
                 "ip address 192.0.2.42/30",
             ],
         )
+
+    def test_nxos_l3_interface_unnumbered_parsed_trailing_whitespace(self):
+        set_module_args(
+            dict(
+                running_config="interface Ethernet1/41\r\n  ip unnumbered loopback0  \r\n",
+                state="parsed",
+            ),
+        )
+        result = self.execute_module(changed=False)
+        self.assertEqual(
+            result["parsed"],
+            [dict(name="Ethernet1/41", unnumbered="loopback0")],
+        )
+
+    def test_nxos_l3_interface_unnumbered_rejects_line_breaks(self):
+        self.execute_show_command.return_value = ""
+        for state in ("merged", "replaced", "overridden", "deleted", "rendered"):
+            for bad_value in ("loopback0\nno ip routing", "loopback0\r\nshutdown", "loopback0\n"):
+                with self.subTest(state=state, bad_value=bad_value):
+                    set_module_args(
+                        dict(
+                            config=[dict(name="Ethernet1/41", unnumbered=bad_value)],
+                            state=state,
+                        ),
+                    )
+                    result = self.execute_module(failed=True)
+                    self.assertIn("config[0].unnumbered", result["msg"])
+                    self.assertIn("line breaks", result["msg"])
+
+    def test_nxos_l3_interface_name_rejects_line_breaks(self):
+        self.execute_show_command.return_value = ""
+        for state in ("merged", "replaced", "overridden", "deleted", "rendered"):
+            for bad_name in ("Ethernet1/41\nshutdown", "Ethernet1/41\r\n", "Ethernet1/41\n"):
+                with self.subTest(state=state, bad_name=bad_name):
+                    set_module_args(
+                        dict(
+                            config=[dict(name=bad_name, unnumbered="loopback0")],
+                            state=state,
+                        ),
+                    )
+                    result = self.execute_module(failed=True)
+                    self.assertIn("config[0].name", result["msg"])
+                    self.assertIn("line breaks", result["msg"])
+
+    def test_nxos_l3_interface_rejects_duplicate_interface_names(self):
+        self.execute_show_command.return_value = ""
+        for state in ("merged", "replaced", "overridden", "deleted", "rendered"):
+            with self.subTest(state=state):
+                set_module_args(
+                    dict(
+                        config=[
+                            dict(name="Ethernet1/41", unnumbered="loopback0"),
+                            dict(name="eth1/41", unnumbered="loopback1"),
+                        ],
+                        state=state,
+                    ),
+                )
+                result = self.execute_module(failed=True)
+                self.assertIn("Duplicate interface", result["msg"])
+                self.assertIn("Ethernet1/41", result["msg"])

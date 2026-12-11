@@ -1223,9 +1223,9 @@ Parameters
                 </td>
                 <td>
                         <div>Borrow the IPv4 address of another interface (<code>ip unnumbered</code>), for example <code>loopback0</code>.</div>
-                        <div>The interface needs <code>medium p2p</code>, see the <em>medium</em> option of <span class='module'>cisco.nxos.nxos_interfaces</span> for the point-to-point medium. The device rejects <code>ip unnumbered</code> otherwise.</div>
-                        <div><code>ip unnumbered</code> and <code>ip address</code> replace each other on the device. With <em>state</em> <code>replaced</code> or <code>overridden</code> the addresses of the interface are removed when <em>unnumbered</em> is set and the setting is removed when only addresses are given.</div>
-                        <div>Cannot be combined with <em>ipv4</em> for the same interface. To change an interface from addresses to <em>unnumbered</em>, give only <em>unnumbered</em>.</div>
+                        <div>Requires <code>medium p2p</code> on the interface; configure <em>medium</em> with <code>cisco.nxos.nxos_interfaces</code>.</div>
+                        <div><code>ip unnumbered</code> and <code>ip address</code> are mutually exclusive on NX-OS. With <em>state</em> <code>replaced</code> or <code>overridden</code>, existing IPv4 addresses are removed before setting <em>unnumbered</em>, and <em>unnumbered</em> is removed when only <em>ipv4</em> addresses are provided.</div>
+                        <div>Cannot be combined with <em>ipv4</em> for the same interface.</div>
                 </td>
             </tr>
             <tr>
