@@ -194,18 +194,15 @@ options:
         shutdown.
       - The state I(purged) negates virtual interfaces that are specified in
         task from running-config.
-      - With the state I(overridden) the interfaces that are not in I(config) are returned to their default
-        admin state, an interface that shows C(no shutdown) is shut down. An interface that shows C(shutdown)
-        gets no command, and neither does one that shows no admin state line, because it is in its default state.
-      - With the state I(overridden) the logical interfaces that are not in I(config) are removed completely with
-        C(no interface), subinterfaces first. These are loopbacks, VLAN interfaces (SVIs), port-channels, tunnels
-        and subinterfaces. Physical ports, C(mgmt0) and C(nve1) are never removed.
-      - Use the state I(overridden) with caution, as you could remove your access to the device. Removing a
-        port-channel drops its member bindings and its vPC settings, including a vPC peer link, removing a VLAN
-        interface drops its IP addresses and its anycast gateway setting, and removing a loopback drops its
-        addresses, for example the router ID or the VTEP source. Check the commands with check mode first.
-        Tasks of other modules that configure interfaces with the state I(overridden) in the same play remove
-        the interfaces that they do not list as well.
+      - With the state I(overridden), unlisted physical ports, C(mgmt0), and C(nve1) are preserved and returned
+        to their default admin state (an interface that shows C(no shutdown) is shut down; one that shows
+        C(shutdown) or no admin state line gets no command).
+      - With the state I(overridden), unlisted logical interfaces are removed completely with C(no interface),
+        subinterfaces first. Logical interfaces removed are loopbacks, VLAN interfaces (SVIs), port-channels,
+        tunnels, and subinterfaces. Physical ports, C(mgmt0), and C(nve1) are never removed.
+      - Use I(overridden) with caution, as removing a logical interface also drops its dependent configuration
+        (such as port-channel member bindings and vPC settings, SVI IP addresses and anycast gateway settings,
+        or loopback addresses used as router ID or VTEP source). Verify commands in check mode first.
     type: str
     choices:
       - merged

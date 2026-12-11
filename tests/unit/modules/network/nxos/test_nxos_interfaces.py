@@ -2155,3 +2155,26 @@ class TestNxosInterfacesModule(TestNxosModule):
         config += [dict(name="Ethernet1/17", enabled=True), dict(name="nve1", enabled=True)]
         self._logical_playbook(config)
         self.execute_module(changed=False, commands=[])
+
+    def test_interface_name_rejects_line_breaks(self):
+        for state in ("merged", "replaced", "overridden", "deleted", "purged", "rendered"):
+            for bad_name in ("Ethernet1/1\nshutdown", "loopback0\r\n", "Vlan10\n"):
+                with self.subTest(state=state, bad_name=bad_name):
+                    self._logical_playbook([dict(name=bad_name)], state=state)
+                    result = self.execute_module(failed=True)
+                    self.assertIn("config[0].name", result["msg"])
+                    self.assertIn("line breaks", result["msg"])
+
+    def test_interface_rejects_duplicate_names(self):
+        for state in ("merged", "replaced", "overridden", "deleted", "purged", "rendered"):
+            with self.subTest(state=state):
+                self._logical_playbook(
+                    [
+                        dict(name="Ethernet1/1", description="one"),
+                        dict(name="eth1/1", description="two"),
+                    ],
+                    state=state,
+                )
+                result = self.execute_module(failed=True)
+                self.assertIn("Duplicate interface", result["msg"])
+                self.assertIn("Ethernet1/1", result["msg"])
