@@ -84,9 +84,9 @@ Parameters
                 <td>
                 </td>
                 <td>
-                        <div>The NetFlow monitors applied to the VLAN in input direction (<code>vlan configuration</code>).</div>
-                        <div>The device accepts one monitor for each protocol, a monitor that replaces another one is applied after the old one is removed.</div>
-                        <div>With <em>state</em> <code>replaced</code> or <code>overridden</code> the monitors that are not given are removed.</div>
+                        <div>NetFlow monitors applied to the VLAN in the input direction (<code>vlan configuration</code>).</div>
+                        <div>Only one monitor per protocol is allowed; with <em>state</em> <code>merged</code>, specifying a different monitor for a protocol removes the existing one first, while omitted protocols are preserved.</div>
+                        <div>With <em>state</em> <code>replaced</code> or <code>overridden</code>, monitors that are not listed are removed.</div>
                 </td>
             </tr>
                                 <tr>
@@ -104,7 +104,7 @@ Parameters
                 <td>
                 </td>
                 <td>
-                        <div>The name of the flow monitor, it needs an exporter.</div>
+                        <div>Flow monitor name (must reference a monitor with an exporter).</div>
                 </td>
             </tr>
             <tr>
@@ -125,7 +125,7 @@ Parameters
                         </ul>
                 </td>
                 <td>
-                        <div>The protocol of the monitor, <code>ip flow monitor</code> or <code>ipv6 flow monitor</code>.</div>
+                        <div>Monitor protocol, mapping to <code>ip flow monitor</code> or <code>ipv6 flow monitor</code>.</div>
                 </td>
             </tr>
 
@@ -299,8 +299,8 @@ Notes
    - Tested against NXOS 7.3.(0)D1(1) on VIRL
    - Tested against NX-OS 10.6(4) on N9K-C93180YC-FX
    - Unsupported for Cisco MDS
-   - *flow_monitors* needs ``feature netflow`` and only supports ``input``, egress NetFlow needs the ``egr-netflow`` TCAM region. A monitor applied to a VLAN cannot also be applied to an L3 interface.
-   - *flow_monitors* only manages the ``ip flow monitor`` and ``ipv6 flow monitor`` lines of ``vlan configuration``. ``nxos_igmp_snooping`` removes the whole block with *state* ``deleted`` or ``overridden``, including these lines.
+   - *flow_monitors* requires ``feature netflow`` and only manages ``input`` monitors; egress NetFlow requires the ``egr-netflow`` TCAM region. A monitor applied to a VLAN cannot also be applied to an L3 interface.
+   - *flow_monitors* only manages the ``ip flow monitor`` and ``ipv6 flow monitor`` lines of ``vlan configuration``, preserving other lines such as IGMP snooping. ``nxos_igmp_snooping`` removes the whole block with *state* ``deleted`` or ``overridden``, including these lines.
 
 
 

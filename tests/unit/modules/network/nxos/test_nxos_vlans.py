@@ -773,6 +773,23 @@ class TestNxosVlansModule(TestNxosModule):
         self.assertEqual(self.flows_of(result), {3: [dict(monitor="MON4", protocol="ipv4")]})
         self.assertIn("3900", self.warnings)
 
+    def test_flow_monitors_orphan_warning_fires_once_on_changing_run(self):
+        blocks = "vlan configuration 3,3900\n  ip flow monitor MON4 input\n"
+        self.prepare_flow(blocks)
+        set_module_args(
+            dict(
+                config=[dict(vlan_id=3, flow_monitors=[dict(monitor="MON6", protocol="ipv6")])],
+                state="merged",
+            ),
+            ignore_provider_arg,
+        )
+        with patch.object(AnsibleModule, "warn") as warn:
+            self.execute_module(changed=True)
+        orphan_warnings = [
+            str(call.args[0]) for call in warn.call_args_list if "3900" in str(call.args[0])
+        ]
+        self.assertEqual(len(orphan_warnings), 1)
+
     def test_flow_monitors_igmp_lines_are_not_flow_monitors(self):
         blocks = (
             "vlan configuration 3\n  ip igmp snooping static-group 224.0.208.85 interface Ethernet1/10\n"
@@ -1018,9 +1035,81 @@ class TestNxosVlansModule(TestNxosModule):
             set_module_args(dict(config=[], state=state), ignore_provider_arg)
             self.execute_module(failed=True)
 
-    def test_flow_monitors_duplicate_identical_entries_count_once(self):
-        cfg = [dict(vlan_id=3, flow_monitors=[dict(monitor="MON4"), dict(monitor="MON4")])]
-        self.run_flow(False, "merged", cfg)
+    def test_flow_monitors_duplicate_identical_entries_are_rejected(self):
+        self.prepare_flow()
+        for state in ("merged", "replaced", "overridden", "deleted", "rendered"):
+            set_module_args(
+                dict(
+                    config=[
+                        dict(
+                            vlan_id=3,
+                            flow_monitors=[dict(monitor="MON4"), dict(monitor="MON4")],
+                        ),
+                    ],
+                    state=state,
+                ),
+                ignore_provider_arg,
+            )
+            result = self.execute_module(failed=True)
+            self.assertIn("duplicate ipv4 flow monitor 'MON4'", result["msg"])
+
+    def test_flow_monitors_negative_line_breaks_in_monitor(self):
+        self.prepare_flow()
+        for bad_monitor in ("MON4\nno vlan 1", "MON4\rno vlan 1", "MON4\r\n", "MON4\n"):
+            for state in ("merged", "replaced", "overridden", "deleted", "rendered"):
+                set_module_args(
+                    dict(
+                        config=[
+                            dict(
+                                vlan_id=3,
+                                flow_monitors=[dict(monitor=bad_monitor)],
+                            ),
+                        ],
+                        state=state,
+                    ),
+                    ignore_provider_arg,
+                )
+                result = self.execute_module(failed=True)
+                self.assertIn("flow_monitors[].monitor must not contain line breaks", result["msg"])
+
+    def test_flow_monitors_negative_empty_or_whitespace_monitor(self):
+        self.prepare_flow()
+        for bad_monitor in ("", "   "):
+            set_module_args(
+                dict(
+                    config=[dict(vlan_id=3, flow_monitors=[dict(monitor=bad_monitor)])],
+                    state="merged",
+                ),
+                ignore_provider_arg,
+            )
+            result = self.execute_module(failed=True)
+            self.assertIn("flow_monitors[].monitor must not be empty", result["msg"])
+
+    def test_vlan_name_line_breaks_rejected(self):
+        self.prepare_flow()
+        for bad_name in ("vlan3\nno vlan 1", "vlan3\rno vlan 1", "vlan3\n"):
+            for state in ("merged", "replaced", "overridden", "deleted", "rendered"):
+                set_module_args(
+                    dict(
+                        config=[dict(vlan_id=3, name=bad_name)],
+                        state=state,
+                    ),
+                    ignore_provider_arg,
+                )
+                result = self.execute_module(failed=True)
+                self.assertIn("name must not contain line breaks", result["msg"])
+
+    def test_flow_monitors_duplicate_vlan_id_in_deleted(self):
+        self.prepare_flow()
+        set_module_args(
+            dict(
+                config=[dict(vlan_id=3), dict(vlan_id=3)],
+                state="deleted",
+            ),
+            ignore_provider_arg,
+        )
+        result = self.execute_module(failed=True)
+        self.assertIn("vlan_id 3 is listed more than once", result["msg"])
 
     def test_flow_monitors_coexist_with_igmp_lines_in_the_block(self):
         # vlan 8 has an igmp line and a flow monitor in the same block

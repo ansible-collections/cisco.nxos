@@ -219,31 +219,57 @@ class VlansFacts(object):
         `vlan configuration 3900,3905-3907`. Lines that are not input monitors, and blocks
         of vlans that do not exist, are not reported (the latter with a warning).
         """
+        monitors = self._collect_flow_monitors(run_cfg_output)
+        existing = set(vlan_ids)
+        orphans = sorted(set(monitors) - existing)
+        if orphans:
+            self._warn_orphan_flow_monitors(orphans)
+        return dict((vlan_id, monitors[vlan_id]) for vlan_id in monitors if vlan_id in existing)
+
+    def _collect_flow_monitors(self, run_cfg_output):
         monitors = {}
         current = []
-        for line in str(run_cfg_output).splitlines():
+        for line in (run_cfg_output or "").splitlines():
             if line and not line[0].isspace():
                 match = re.match(r"^vlan configuration (?P<ids>[\d,\-]+)\s*$", line)
                 current = self._vlan_ids(match.group("ids")) if match else []
                 continue
-            match = re.match(r"^\s+(?P<proto>ip|ipv6) flow monitor (?P<name>\S+) input\s*$", line)
-            if not (match and current):
+            entry = self._parse_flow_monitor_line(line)
+            if not (entry and current):
                 continue
-            entry = {
-                "monitor": match.group("name"),
-                "protocol": "ipv6" if match.group("proto") == "ipv6" else "ipv4",
-            }
-            for vlan_id in current:
-                monitors.setdefault(vlan_id, [])
-                if entry not in monitors[vlan_id]:
-                    monitors[vlan_id].append(entry)
-        orphans = sorted(set(monitors) - set(vlan_ids))
-        if orphans:
-            self._module.warn(
-                "The flow monitors of the `vlan configuration` of vlans that do not exist are ignored: "
-                "{0}".format(", ".join(str(vlan_id) for vlan_id in orphans)),
-            )
-        return dict((vlan_id, monitors[vlan_id]) for vlan_id in monitors if vlan_id in vlan_ids)
+            self._record_flow_entry(monitors, current, entry)
+        return monitors
+
+    @staticmethod
+    def _parse_flow_monitor_line(line):
+        match = re.match(r"^\s+(?P<proto>ip|ipv6) flow monitor (?P<name>\S+) input\s*$", line)
+        if not match:
+            return None
+        return {
+            "monitor": match.group("name"),
+            "protocol": "ipv6" if match.group("proto") == "ipv6" else "ipv4",
+        }
+
+    @staticmethod
+    def _record_flow_entry(monitors, vlan_ids, entry):
+        for vlan_id in vlan_ids:
+            entries = monitors.setdefault(vlan_id, [])
+            if entry not in entries:
+                entries.append(entry)
+
+    def _warn_orphan_flow_monitors(self, orphans):
+        warned = getattr(self._module, "_nxos_vlans_orphan_flow_warned", None)
+        if warned is None:
+            warned = set()
+            setattr(self._module, "_nxos_vlans_orphan_flow_warned", warned)
+        new_orphans = [vlan_id for vlan_id in orphans if vlan_id not in warned]
+        if not new_orphans:
+            return
+        warned.update(new_orphans)
+        self._module.warn(
+            "The flow monitors of the `vlan configuration` of vlans that do not exist are ignored: "
+            "{0}".format(", ".join(str(vlan_id) for vlan_id in new_orphans)),
+        )
 
     def _vlan_ids(self, text):
         """The vlan ids of a list such as 3900,3905-3907, what cannot be read is ignored."""

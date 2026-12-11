@@ -42,9 +42,9 @@ notes:
 - Tested against NXOS 7.3.(0)D1(1) on VIRL
 - Tested against NX-OS 10.6(4) on N9K-C93180YC-FX
 - Unsupported for Cisco MDS
-- I(flow_monitors) needs C(feature netflow) and only supports C(input), egress NetFlow needs the C(egr-netflow) TCAM region.
+- I(flow_monitors) requires C(feature netflow) and only manages C(input) monitors; egress NetFlow requires the C(egr-netflow) TCAM region.
   A monitor applied to a VLAN cannot also be applied to an L3 interface.
-- I(flow_monitors) only manages the C(ip flow monitor) and C(ipv6 flow monitor) lines of C(vlan configuration).
+- I(flow_monitors) only manages the C(ip flow monitor) and C(ipv6 flow monitor) lines of C(vlan configuration), preserving other lines such as IGMP snooping.
   C(nxos_igmp_snooping) removes the whole block with I(state) C(deleted) or C(overridden), including these lines.
 options:
   running_config:
@@ -100,19 +100,20 @@ options:
         type: int
       flow_monitors:
         description:
-        - The NetFlow monitors applied to the VLAN in input direction (C(vlan configuration)).
-        - The device accepts one monitor for each protocol, a monitor that replaces another one is applied after the old one is removed.
-        - With I(state) C(replaced) or C(overridden) the monitors that are not given are removed.
+        - NetFlow monitors applied to the VLAN in the input direction (C(vlan configuration)).
+        - Only one monitor per protocol is allowed; with I(state) C(merged), specifying a different monitor for a protocol removes the existing one first,
+          while omitted protocols are preserved.
+        - With I(state) C(replaced) or C(overridden), monitors that are not listed are removed.
         type: list
         elements: dict
         version_added: 14.1.0
         suboptions:
           monitor:
-            description: The name of the flow monitor, it needs an exporter.
+            description: Flow monitor name (must reference a monitor with an exporter).
             type: str
             required: true
           protocol:
-            description: The protocol of the monitor, C(ip flow monitor) or C(ipv6 flow monitor).
+            description: Monitor protocol, mapping to C(ip flow monitor) or C(ipv6 flow monitor).
             type: str
             choices:
             - ipv4
