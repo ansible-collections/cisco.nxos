@@ -128,15 +128,7 @@ class NetflowInterfaces(ResourceModule):
         haved = self._slots(self.have, strict=False)
 
         if self.state == "deleted":
-            unknown = [name for name in wantd if name not in haved]
-            if unknown:
-                self._module.warn(
-                    "No flow monitors are configured on {0}, nothing is removed there.".format(
-                        ", ".join(unknown),
-                    ),
-                )
-            for name in list(wantd) if wantd else list(haved):
-                self._interface(name, {}, haved.get(name, {}), prune=True)
+            self._delete_commands(wantd, haved)
             return
 
         prune = self.state in ["replaced", "overridden"]
@@ -147,6 +139,24 @@ class NetflowInterfaces(ResourceModule):
             for name, have in haved.items():
                 if name not in wantd:
                     self._interface(name, {}, have, prune=True)
+
+    def _delete_commands(self, wantd, haved):
+        """Emit removal commands for state deleted (whole interface or only listed flow_monitors)."""
+        unknown = [name for name in wantd if name not in haved]
+        if unknown:
+            self._module.warn(
+                "No flow monitors are configured on {0}, nothing is removed there.".format(
+                    ", ".join(unknown),
+                ),
+            )
+        for name in list(wantd) if wantd else list(haved):
+            have = haved.get(name, {})
+            listed = wantd.get(name) if wantd else None
+            if listed:
+                keep = {slot: mon for slot, mon in have.items() if listed.get(slot) != mon}
+                self._interface(name, keep, have, prune=True)
+            else:
+                self._interface(name, {}, have, prune=True)
 
     def _check_no_newlines(self, label, value):
         if isinstance(value, str) and ("\r" in value or "\n" in value):
@@ -162,9 +172,11 @@ class NetflowInterfaces(ResourceModule):
         """
         result = {}
         for entry in entries:
-            raw_name = entry["name"]
+            raw_name = entry.get("name") or ""
             if strict:
                 self._check_no_newlines("interface name", raw_name)
+                if not raw_name.strip():
+                    self._module.fail_json(msg="interface name must not be empty")
             name = normalize_interface(raw_name)
             if strict and name in result:
                 self._module.fail_json(
@@ -176,12 +188,16 @@ class NetflowInterfaces(ResourceModule):
 
     def _fill_slots(self, name, items, slots, strict):
         for item in items:
-            monitor = item["monitor"]
+            monitor = item.get("monitor") or ""
             if strict:
                 self._check_no_newlines(
                     "interface '{0}' flow_monitors.monitor".format(name),
                     monitor,
                 )
+                if not monitor.strip():
+                    self._module.fail_json(
+                        msg="interface '{0}' flow_monitors.monitor must not be empty".format(name),
+                    )
             slot = (item.get("protocol") or "ipv4", item["direction"])
             if strict and slot in slots:
                 self._module.fail_json(

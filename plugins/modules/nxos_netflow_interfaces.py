@@ -83,8 +83,8 @@ options:
       - With I(replaced) the flow monitors of the interfaces in I(config) are replaced by the provided ones.
       - With I(overridden) the flow monitors of all interfaces are replaced by I(config) and interfaces not in
         I(config) have their flow monitors removed; other interface settings are preserved.
-      - With I(deleted) the flow monitors of the interfaces in I(config) are removed, or those of all interfaces when
-        I(config) is omitted.
+      - With I(deleted) the listed flow monitors of the interfaces in I(config) are removed (all flow monitors on
+        an interface when I(flow_monitors) is omitted), or those of all interfaces when I(config) is omitted.
       - With I(gathered), I(rendered) and I(parsed) nothing is changed on the device.
     type: str
     choices:

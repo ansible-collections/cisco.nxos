@@ -237,7 +237,9 @@ class NetflowGlobal(ResourceModule):
         remove = [self._tmplt.render({}, "timeout", True)]
         change = [self._tmplt.render({"timeout": wanted}, "timeout", False)]
         if self.state == "deleted":
-            if current is not None and (not self.want or "timeout" in self.want):
+            if current is not None and (
+                not self.want or (wanted is not None and wanted == current)
+            ):
                 return remove, []
         elif self.state == "merged":
             if wanted is not None and wanted != current:
@@ -398,17 +400,24 @@ class NetflowGlobal(ResourceModule):
         result["timeout"] = (timeout, reset)
 
         for kind in KINDS:
-            entities = {}
-            for entity in cfg.get(kind) or []:
-                name = entity["name"]
-                self._check_no_newlines("{0} name".format(SINGULAR[kind]), name, strict)
-                if strict and name in entities:
-                    self._module.fail_json(
-                        msg="{0} '{1}' is given more than once".format(SINGULAR[kind], name),
-                    )
-                entities[name] = self._normalize_entity(kind, entity, strict)
-            result[kind] = entities
+            result[kind] = self._normalize_kind(kind, cfg.get(kind) or [], strict)
         return result
+
+    def _normalize_kind(self, kind, items, strict):
+        entities = {}
+        for entity in items:
+            name = entity.get("name") or ""
+            self._check_no_newlines("{0} name".format(SINGULAR[kind]), name, strict)
+            if strict and not name.strip():
+                self._module.fail_json(
+                    msg="{0} name must not be empty".format(SINGULAR[kind]),
+                )
+            if strict and name in entities:
+                self._module.fail_json(
+                    msg="{0} '{1}' is given more than once".format(SINGULAR[kind], name),
+                )
+            entities[name] = self._normalize_entity(kind, entity, strict)
+        return entities
 
     def _check_range(self, key, value, strict):
         low, high = RANGES[key]
@@ -420,7 +429,7 @@ class NetflowGlobal(ResourceModule):
     def _normalize_entity(self, kind, entity, strict):
         flat = _flatten(entity)
         resets = set()
-        name = entity["name"]
+        name = entity.get("name") or ""
         for key in list(flat):
             value = flat[key]
             if value is None:
@@ -447,6 +456,10 @@ class NetflowGlobal(ResourceModule):
         exporters = []
         for item in flat["exporters"]:
             self._check_no_newlines("monitor '{0}' exporters".format(name), item, strict)
+            if strict and not (item or "").strip():
+                self._module.fail_json(
+                    msg="monitor '{0}' exporter name must not be empty".format(name),
+                )
             if item in seen:
                 if strict:
                     self._module.fail_json(
@@ -467,11 +480,8 @@ class NetflowGlobal(ResourceModule):
         destination = flat.get("destination")
         if not destination:
             return
-        self._check_no_newlines(
-            "exporter '{0}' destination.address".format(name),
-            destination.get("address"),
-            strict,
-        )
+        address = destination.get("address") or ""
+        self._check_no_newlines("exporter '{0}' destination.address".format(name), address, strict)
         self._check_no_newlines(
             "exporter '{0}' destination.vrf".format(name),
             destination.get("vrf"),
@@ -479,11 +489,11 @@ class NetflowGlobal(ResourceModule):
         )
         if strict:
             try:
-                ipaddress.ip_address(destination["address"])
+                ipaddress.ip_address(address)
             except ValueError:
                 self._module.fail_json(
                     msg="destination address must be an IPv4 or IPv6 address, got '{0}'".format(
-                        destination["address"],
+                        address,
                     ),
                 )
         destination = dict(destination)

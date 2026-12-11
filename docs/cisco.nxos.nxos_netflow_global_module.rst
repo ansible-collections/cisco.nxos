@@ -1089,7 +1089,7 @@ Parameters
                         <div>With <em>merged</em> the provided settings are applied to the running configuration; settings given with their default value or <code>false</code> are removed, and setting <code>destination</code> without <code>vrf</code> resets the VRF to <code>default</code>.</div>
                         <div>With <em>replaced</em> the listed exporters, records and monitors are replaced by the provided configuration; unlisted entities are left untouched, and <em>timeout</em> is reset to its default when omitted.</div>
                         <div>With <em>overridden</em> all managed entities and <em>timeout</em> are replaced by the provided configuration and unlisted managed entities are removed; unmanaged configuration lines are preserved.</div>
-                        <div>With <em>deleted</em> the listed exporters, records, monitors and <em>timeout</em> are removed; without <em>config</em> all managed entities and <em>timeout</em> are removed while unmanaged configuration lines are preserved.</div>
+                        <div>With <em>deleted</em> the listed exporters, records, monitors and matching <em>timeout</em> are removed; without <em>config</em> all managed entities and <em>timeout</em> are removed while unmanaged configuration lines are preserved.</div>
                         <div>With <em>gathered</em> the configuration is read from the device.</div>
                         <div>With <em>rendered</em> the commands for <em>config</em> are returned without connecting to the device.</div>
                         <div>With <em>parsed</em> <em>running_config</em> is returned as structured data.</div>

@@ -191,7 +191,7 @@ Parameters
                         <div>With <em>merged</em> the provided flow monitors are applied; an existing flow monitor for the same protocol and direction with a different name is removed first and replaced.</div>
                         <div>With <em>replaced</em> the flow monitors of the interfaces in <em>config</em> are replaced by the provided ones.</div>
                         <div>With <em>overridden</em> the flow monitors of all interfaces are replaced by <em>config</em> and interfaces not in <em>config</em> have their flow monitors removed; other interface settings are preserved.</div>
-                        <div>With <em>deleted</em> the flow monitors of the interfaces in <em>config</em> are removed, or those of all interfaces when <em>config</em> is omitted.</div>
+                        <div>With <em>deleted</em> the listed flow monitors of the interfaces in <em>config</em> are removed (all flow monitors on an interface when <em>flow_monitors</em> is omitted), or those of all interfaces when <em>config</em> is omitted.</div>
                         <div>With <em>gathered</em>, <em>rendered</em> and <em>parsed</em> nothing is changed on the device.</div>
                 </td>
             </tr>

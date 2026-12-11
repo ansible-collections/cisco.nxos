@@ -245,8 +245,8 @@ options:
         unlisted entities are left untouched, and I(timeout) is reset to its default when omitted.
       - With I(overridden) all managed entities and I(timeout) are replaced by the provided configuration and
         unlisted managed entities are removed; unmanaged configuration lines are preserved.
-      - With I(deleted) the listed exporters, records, monitors and I(timeout) are removed; without I(config) all
-        managed entities and I(timeout) are removed while unmanaged configuration lines are preserved.
+      - With I(deleted) the listed exporters, records, monitors and matching I(timeout) are removed; without I(config)
+        all managed entities and I(timeout) are removed while unmanaged configuration lines are preserved.
       - With I(gathered) the configuration is read from the device.
       - With I(rendered) the commands for I(config) are returned without connecting to the device.
       - With I(parsed) I(running_config) is returned as structured data.

@@ -1216,3 +1216,21 @@ class TestNxosNetflowGlobalModule(TestNxosModule):
                 "exporter NEWEXP",
             ],
         )
+
+    def test_nxos_netflow_global_deleted_timeout_mismatch_is_noop(self):
+        self._run(False, config=dict(timeout=40), state="deleted")
+        self._run(False, config=dict(timeout=10), state="deleted")
+
+    def test_nxos_netflow_global_empty_names_fail_cleanly(self):
+        for cfg in (
+            dict(exporters=[dict(name="")]),
+            dict(exporters=[dict(name="   ")]),
+            dict(records=[dict(name="")]),
+            dict(monitors=[dict(name="")]),
+            dict(monitors=[dict(name="MON1", exporters=[""])]),
+            dict(exporters=[dict(name="E1", destination=dict(address=" ", vrf="management"))]),
+            dict(exporters=[dict(name="E1", destination=dict(address="", vrf="management"))]),
+        ):
+            for state in ("merged", "replaced", "rendered"):
+                result = self._fail(config=cfg, state=state)
+                self.assertIn("msg", result)

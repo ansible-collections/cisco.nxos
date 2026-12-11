@@ -822,3 +822,43 @@ class TestNxosNetflowInterfacesModule(TestNxosModule):
         text = " ".join(call.args[0] for call in warn.call_args_list)
         self.assertIn("Ethernet1/2, Ethernet1/9", text)
         self.assertNotIn("Ethernet1/1,", text)
+
+    def test_nxos_netflow_interfaces_deleted_specific_flow_monitors_only(self):
+        self.get_config.return_value = BASE
+        result = self._run(
+            True,
+            config=[
+                dict(
+                    name="Ethernet1/1",
+                    flow_monitors=[dict(monitor="MON_V4", direction="input", protocol="ipv4")],
+                ),
+            ],
+            state="deleted",
+        )
+        self.assertEqual(
+            result["commands"],
+            ["interface Ethernet1/1", "no ip flow monitor MON_V4 input"],
+        )
+        # non-matching monitor name on that slot is a no-op
+        self._run(
+            False,
+            config=[
+                dict(
+                    name="Ethernet1/1",
+                    flow_monitors=[dict(monitor="OTHER", direction="input", protocol="ipv4")],
+                ),
+            ],
+            state="deleted",
+        )
+
+    def test_nxos_netflow_interfaces_empty_name_or_monitor_fails_cleanly(self):
+        self.get_config.return_value = BASE
+        for cfg in (
+            [dict(name="")],
+            [dict(name="   ")],
+            [dict(name="Ethernet1/1", flow_monitors=[dict(monitor="", direction="input")])],
+            [dict(name="Ethernet1/1", flow_monitors=[dict(monitor="  ", direction="input")])],
+        ):
+            for state in ("merged", "replaced", "deleted", "rendered"):
+                result = self._fail(config=cfg, state=state)
+                self.assertIn("must not be empty", result["msg"])
