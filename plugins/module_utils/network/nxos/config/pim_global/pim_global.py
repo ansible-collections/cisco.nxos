@@ -31,9 +31,16 @@ from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.rm_templat
 # A static RP without a group-list, prefix-list or route-map covers all groups and
 # NX-OS stores it with this group-list.
 RP_ALL_GROUPS = "224.0.0.0/4"
+DEFAULT_SSM_RANGE = "232.0.0.0/8"
 
 # options that are a flag in the running-config
 FLAGS = ("bfd", "log_neighbor_changes", "flush_routes")
+
+# template / data keys referenced repeatedly across helpers
+KEY_RP_ADDRESS = "rp_address"
+KEY_ANYCAST_RP = "anycast_rp"
+KEY_SSM_RANGE = "ssm_range"
+KEY_REGISTER_RATE_LIMIT = "register_rate_limit"
 
 
 class PimGlobal(ResourceModule):
@@ -61,8 +68,8 @@ class PimGlobal(ResourceModule):
         Generate configuration commands to send based on
         want, have and desired state.
         """
-        wantd = self._normalize(self.want)
-        haved = self._normalize(self.have)
+        wantd = self._normalize(self.want, strict=True)
+        haved = self._normalize(self.have, strict=False)
 
         # If state is 'merged', merge want onto have before compare.
         if self.state == "merged":
@@ -74,8 +81,118 @@ class PimGlobal(ResourceModule):
 
         self._compare(want=wantd, have=haved)
 
-    @staticmethod
-    def _normalize(config):
+    def _validate_single_line(self, value, option_path):
+        """Reject CR/LF in string values interpolated into device CLI commands."""
+        if isinstance(value, str) and ("\n" in value or "\r" in value):
+            self._module.fail_json(
+                msg="Line breaks are not allowed in %s." % option_path,
+            )
+
+    def _normalize_ssm_range(self, ranges, strict=False):
+        """Validate and return the SSM range list."""
+        result = []
+        seen = set()
+        for idx, item in enumerate(ranges):
+            if strict:
+                self._validate_single_line(item, "config.ssm_range[%d]" % idx)
+                if item in seen:
+                    self._module.fail_json(
+                        msg="Duplicate ssm_range entry '%s' in config.ssm_range." % item,
+                    )
+                seen.add(item)
+            result.append(item)
+        return result
+
+    def _normalize_rp_entry(self, rp, idx, strict=False):
+        """Build a normalized static RP dict and its (rp_address, matcher) key."""
+        rp_address = rp[KEY_RP_ADDRESS]
+        if strict:
+            self._validate_single_line(
+                rp_address,
+                "config.rp_addresses[%d].rp_address" % idx,
+            )
+
+        entry = {KEY_RP_ADDRESS: rp_address}
+        matcher_key = None
+        for field in ("prefix_list", "route_map", "group_list"):
+            val = rp.get(field)
+            if val:
+                if strict:
+                    self._validate_single_line(
+                        val,
+                        "config.rp_addresses[%d].%s" % (idx, field),
+                    )
+                entry[field] = val
+                matcher_key = val
+                break
+
+        if matcher_key is None:
+            entry["group_list"] = RP_ALL_GROUPS
+            matcher_key = RP_ALL_GROUPS
+
+        if rp.get("bidir"):
+            entry["bidir"] = True
+
+        return (rp_address, matcher_key), entry
+
+    def _normalize_rps(self, rp_list, strict=False):
+        """Convert rp_addresses list to a dict keyed by (rp_address, group matcher)."""
+        rps = {}
+        for idx, rp in enumerate(rp_list):
+            key, entry = self._normalize_rp_entry(rp, idx, strict=strict)
+            if strict and key in rps:
+                self._module.fail_json(
+                    msg="Duplicate rp_addresses entry for rp_address '%s' and '%s' in config.rp_addresses."
+                    % key,
+                )
+            rps[key] = entry
+        return rps
+
+    def _normalize_anycast(self, anycast_list, strict=False):
+        """Convert anycast_rps list to a dict keyed by (anycast_rp, member)."""
+        anycast_map = {}
+        seen_rps = set()
+        for idx, anycast in enumerate(anycast_list):
+            anycast_rp = anycast[KEY_ANYCAST_RP]
+            if strict:
+                self._validate_single_line(
+                    anycast_rp,
+                    "config.anycast_rps[%d].anycast_rp" % idx,
+                )
+                if anycast_rp in seen_rps:
+                    self._module.fail_json(
+                        msg="Duplicate anycast_rp '%s' in config.anycast_rps." % anycast_rp,
+                    )
+                seen_rps.add(anycast_rp)
+            self._add_anycast_members(
+                anycast_map,
+                anycast_rp,
+                anycast.get("members") or [],
+                idx,
+                strict=strict,
+            )
+        return anycast_map
+
+    def _add_anycast_members(self, anycast_map, anycast_rp, members, rp_idx, strict=False):
+        """Validate and insert anycast RP members into anycast_map."""
+        for m_idx, member in enumerate(members):
+            if strict:
+                self._validate_single_line(
+                    member,
+                    "config.anycast_rps[%d].members[%d]" % (rp_idx, m_idx),
+                )
+            key = (anycast_rp, member)
+            if strict and key in anycast_map:
+                self._module.fail_json(
+                    msg="Duplicate member '%s' for anycast_rp '%s' in config.anycast_rps."
+                    % (member, anycast_rp),
+                )
+            anycast_map[key] = {
+                KEY_ANYCAST_RP: anycast_rp,
+                "member": member,
+            }
+
+    def _normalize(self, config, strict=False):
         """
         Convert the facts or argspec data to the shape that is compared.
 
@@ -84,37 +201,16 @@ class PimGlobal(ResourceModule):
         """
         config = config or {}
         data = {
-            "ssm_range": list(config.get("ssm_range") or []),
-            "register_rate_limit": config.get("register_rate_limit"),
-            "rps": {},
-            "anycast": {},
+            KEY_SSM_RANGE: self._normalize_ssm_range(
+                config.get(KEY_SSM_RANGE) or [],
+                strict=strict,
+            ),
+            KEY_REGISTER_RATE_LIMIT: config.get(KEY_REGISTER_RATE_LIMIT),
+            "rps": self._normalize_rps(config.get("rp_addresses") or [], strict=strict),
+            "anycast": self._normalize_anycast(config.get("anycast_rps") or [], strict=strict),
         }
         for flag in FLAGS:
             data[flag] = config.get(flag)
-
-        for rp in config.get("rp_addresses") or []:
-            entry = {"rp_address": rp["rp_address"]}
-            if rp.get("prefix_list"):
-                entry["prefix_list"] = rp["prefix_list"]
-            elif rp.get("route_map"):
-                entry["route_map"] = rp["route_map"]
-            else:
-                entry["group_list"] = rp.get("group_list") or RP_ALL_GROUPS
-            if rp.get("bidir"):
-                entry["bidir"] = True
-            data["rps"][
-                (
-                    entry["rp_address"],
-                    entry.get("group_list") or entry.get("prefix_list") or entry.get("route_map"),
-                )
-            ] = entry
-
-        for anycast in config.get("anycast_rps") or []:
-            for member in anycast.get("members") or []:
-                data["anycast"][(anycast["anycast_rp"], member)] = {
-                    "anycast_rp": anycast["anycast_rp"],
-                    "member": member,
-                }
         return data
 
     @staticmethod
@@ -130,18 +226,18 @@ class PimGlobal(ResourceModule):
         merged["rps"].update(want["rps"])
         merged["anycast"] = dict(have["anycast"])
         merged["anycast"].update(want["anycast"])
-        for key in ("register_rate_limit",) + FLAGS:
+        for key in (KEY_REGISTER_RATE_LIMIT,) + FLAGS:
             merged[key] = want[key] if want[key] is not None else have[key]
 
-        if want["ssm_range"]:
-            if "none" in want["ssm_range"]:
-                merged["ssm_range"] = ["none"]
+        if want[KEY_SSM_RANGE]:
+            if "none" in want[KEY_SSM_RANGE]:
+                merged[KEY_SSM_RANGE] = ["none"]
             else:
-                merged["ssm_range"] = [r for r in have["ssm_range"] if r != "none"] + [
-                    r for r in want["ssm_range"] if r not in have["ssm_range"]
+                merged[KEY_SSM_RANGE] = [r for r in have[KEY_SSM_RANGE] if r != "none"] + [
+                    r for r in want[KEY_SSM_RANGE] if r not in have[KEY_SSM_RANGE]
                 ]
         else:
-            merged["ssm_range"] = have["ssm_range"]
+            merged[KEY_SSM_RANGE] = have[KEY_SSM_RANGE]
         return merged
 
     @staticmethod
@@ -155,9 +251,9 @@ class PimGlobal(ResourceModule):
         remaining = {
             "rps": {k: v for k, v in have["rps"].items() if k not in want["rps"]},
             "anycast": {k: v for k, v in have["anycast"].items() if k not in want["anycast"]},
-            "ssm_range": [] if want["ssm_range"] else have["ssm_range"],
+            KEY_SSM_RANGE: [] if want[KEY_SSM_RANGE] else have[KEY_SSM_RANGE],
         }
-        for key in ("register_rate_limit",) + FLAGS:
+        for key in (KEY_REGISTER_RATE_LIMIT,) + FLAGS:
             remaining[key] = None if want[key] is not None else have[key]
         return remaining
 
@@ -171,51 +267,72 @@ class PimGlobal(ResourceModule):
         remove_all = self.state in ["replaced", "overridden", "deleted"]
         additions = []
 
-        # static RPs
-        for key, entry in have["rps"].items():
-            wanted = want["rps"].get(key)
+        self._compare_rps(want["rps"], have["rps"], remove_all, additions)
+        self._compare_anycast(want["anycast"], have["anycast"], remove_all, additions)
+        self._compare_flags(want, have, remove_all, additions)
+        self._compare_register_rate_limit(want, have, remove_all, additions)
+        self._compare_ssm_range(want[KEY_SSM_RANGE], have[KEY_SSM_RANGE], remove_all, additions)
+
+        for parser, data in additions:
+            self.addcmd(data, parser, False)
+
+    def _compare_rps(self, want_rps, have_rps, remove_all, additions):
+        """Emit static RP removals and collect additions."""
+        for key, entry in have_rps.items():
+            wanted = want_rps.get(key)
             if (wanted is None and remove_all) or (wanted is not None and wanted != entry):
-                self.addcmd(entry, "rp_address", True)
-        for key, entry in want["rps"].items():
-            if entry != have["rps"].get(key):
-                additions.append(("rp_address", entry))
+                self.addcmd(entry, KEY_RP_ADDRESS, True)
+        for key, entry in want_rps.items():
+            if entry != have_rps.get(key):
+                additions.append((KEY_RP_ADDRESS, entry))
 
-        # anycast RP members
-        for key, entry in have["anycast"].items():
-            if key not in want["anycast"] and remove_all:
-                self.addcmd(entry, "anycast_rp", True)
-        for key, entry in want["anycast"].items():
-            if key not in have["anycast"]:
-                additions.append(("anycast_rp", entry))
+    def _compare_anycast(self, want_anycast, have_anycast, remove_all, additions):
+        """Emit anycast RP member removals and collect additions."""
+        for key, entry in have_anycast.items():
+            if key not in want_anycast and remove_all:
+                self.addcmd(entry, KEY_ANYCAST_RP, True)
+        for key, entry in want_anycast.items():
+            if key not in have_anycast:
+                additions.append((KEY_ANYCAST_RP, entry))
 
-        # flags
+    def _compare_flags(self, want, have, remove_all, additions):
+        """Emit global PIM boolean flag removals and collect additions."""
         for flag in FLAGS:
             if want[flag] is True and not have[flag]:
                 additions.append((flag, {flag: True}))
             elif have[flag] and (want[flag] is False or (want[flag] is None and remove_all)):
                 self.addcmd({flag: True}, flag, True)
 
-        # register rate limit
-        want_limit = want["register_rate_limit"]
-        have_limit = have["register_rate_limit"]
+    def _compare_register_rate_limit(self, want, have, remove_all, additions):
+        """Emit register-rate-limit removal or collect addition."""
+        want_limit = want[KEY_REGISTER_RATE_LIMIT]
+        have_limit = have[KEY_REGISTER_RATE_LIMIT]
         if want_limit is not None and want_limit != have_limit:
-            additions.append(("register_rate_limit", {"register_rate_limit": want_limit}))
+            additions.append((KEY_REGISTER_RATE_LIMIT, {KEY_REGISTER_RATE_LIMIT: want_limit}))
         elif want_limit is None and have_limit is not None and remove_all:
-            self.addcmd({"register_rate_limit": have_limit}, "register_rate_limit", True)
+            self.addcmd(
+                {KEY_REGISTER_RATE_LIMIT: have_limit},
+                KEY_REGISTER_RATE_LIMIT,
+                True,
+            )
 
-        # SSM range, one line that replaces the previous one. Removing any range
-        # resets the line to the default 232.0.0.0/8, which is not displayed.
-        want_ssm = want["ssm_range"]
-        have_ssm = have["ssm_range"]
-        if want_ssm:
-            if set(want_ssm) != set(have_ssm):
-                if set(want_ssm) == {"232.0.0.0/8"}:
-                    if have_ssm:
-                        self.addcmd({"ssm_range": have_ssm}, "ssm_range", True)
-                else:
-                    additions.append(("ssm_range", {"ssm_range": want_ssm}))
-        elif have_ssm and remove_all:
-            self.addcmd({"ssm_range": have_ssm}, "ssm_range", True)
+    def _compare_ssm_range(self, want_ssm, have_ssm, remove_all, additions):
+        """
+        Emit SSM range removal or collect addition.
 
-        for parser, data in additions:
-            self.addcmd(data, parser, False)
+        SSM range is one line that replaces the previous one. Removing any range
+        resets the line to the default 232.0.0.0/8, which is not displayed.
+        """
+        if not want_ssm:
+            if have_ssm and remove_all:
+                self.addcmd({KEY_SSM_RANGE: have_ssm}, KEY_SSM_RANGE, True)
+            return
+
+        if set(want_ssm) == set(have_ssm):
+            return
+
+        if set(want_ssm) == {DEFAULT_SSM_RANGE}:
+            if have_ssm:
+                self.addcmd({KEY_SSM_RANGE: have_ssm}, KEY_SSM_RANGE, True)
+        else:
+            additions.append((KEY_SSM_RANGE, {KEY_SSM_RANGE: want_ssm}))

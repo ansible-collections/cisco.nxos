@@ -32,8 +32,8 @@ notes:
   - A static RP without I(group_list), I(prefix_list) and I(route_map) is stored by NX-OS with the
     group list C(224.0.0.0/4), which the module returns and expects in I(replaced) and I(overridden).
   - A static RP line with a keyword other than C(group-list), C(prefix-list), C(route-map) and C(bidir)
-    is not recognised. I(gathered) and I(parsed) do not return it, and I(replaced), I(overridden) and
-    I(deleted) do not remove it.
+    is not managed. I(gathered) and I(parsed) do not return it, and I(replaced), I(overridden) and
+    I(deleted) preserve it.
   - C(cisco.nxos.nxos_pim) and C(cisco.nxos.nxos_pim_rp_address) manage a part of the same
     configuration. Prefer this module for declarative management, including I(replaced),
     I(overridden) and I(gathered). Do not manage the same settings with both in one play.
@@ -120,13 +120,15 @@ options:
   state:
     description:
       - The state the configuration should be left in.
-      - With I(merged) what is given is added to the device, nothing is removed. The static
-        RP lines and anycast RP members are added, the SSM range list is extended.
-      - With I(replaced) and I(overridden) the global PIM configuration of the device is made identical
-        to I(config). The module manages a single global configuration, so both states behave the same.
-        Everything that is not given is removed, also the static RPs and the anycast RP members.
-      - With I(deleted) the settings listed in I(config) are removed. Without I(config) all global
-        PIM configuration that the module manages is removed.
+      - With I(merged) the provided settings are merged into the existing configuration. Existing static
+        RPs and anycast RP members not listed are kept, and I(ssm_range) is extended. Setting a boolean
+        flag to C(false), changing I(bidir) on an existing static RP, or setting I(ssm_range) to
+        C(none) or only C(232.0.0.0/8) removes or replaces the affected setting.
+      - With I(replaced) and I(overridden) the managed global PIM configuration is made identical
+        to I(config). Because the module manages a single global configuration, both states behave the
+        same; managed settings not listed in I(config) are removed while unmanaged lines are preserved.
+      - With I(deleted) the managed settings listed in I(config) are removed. Without I(config) all
+        managed global PIM configuration is removed while unmanaged lines are preserved.
       - With I(rendered) the commands for I(config) are returned and nothing is sent to the device.
       - With I(gathered) the configuration is read from the device and returned in I(gathered).
       - With I(parsed) the text of I(running_config) is converted to structured data.

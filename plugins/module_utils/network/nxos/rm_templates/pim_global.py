@@ -83,7 +83,7 @@ class PimGlobalTemplate(NetworkTemplate):
             "name": "ssm_range",
             "getval": re.compile(
                 r"""
-                ^ip\spim\sssm\srange\s(?P<ssm_range>\S.*?)
+                ^ip\spim\sssm\srange\s(?P<ssm_range>\S+(?:\s+\S+)*)
                 \s*$""", re.VERBOSE,
             ),
             "setval": "ip pim ssm range {{ ssm_range | join(' ') }}",

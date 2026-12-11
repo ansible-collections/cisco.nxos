@@ -55,7 +55,10 @@ class PimGlobalFacts(object):
         if not data:
             data = self.get_pim_global_data(connection)
 
-        pim_global_parser = PimGlobalTemplate(lines=data.splitlines(), module=self._module)
+        pim_global_parser = PimGlobalTemplate(
+            lines=(data or "").splitlines(),
+            module=self._module,
+        )
         obj = pim_global_parser.parse()
 
         self._post_parse(obj)

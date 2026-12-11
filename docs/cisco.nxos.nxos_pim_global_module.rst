@@ -351,9 +351,9 @@ Parameters
                 </td>
                 <td>
                         <div>The state the configuration should be left in.</div>
-                        <div>With <em>merged</em> what is given is added to the device, nothing is removed. The static RP lines and anycast RP members are added, the SSM range list is extended.</div>
-                        <div>With <em>replaced</em> and <em>overridden</em> the global PIM configuration of the device is made identical to <em>config</em>. The module manages a single global configuration, so both states behave the same. Everything that is not given is removed, also the static RPs and the anycast RP members.</div>
-                        <div>With <em>deleted</em> the settings listed in <em>config</em> are removed. Without <em>config</em> all global PIM configuration that the module manages is removed.</div>
+                        <div>With <em>merged</em> the provided settings are merged into the existing configuration. Existing static RPs and anycast RP members not listed are kept, and <em>ssm_range</em> is extended. Setting a boolean flag to <code>false</code>, changing <em>bidir</em> on an existing static RP, or setting <em>ssm_range</em> to <code>none</code> or only <code>232.0.0.0/8</code> removes or replaces the affected setting.</div>
+                        <div>With <em>replaced</em> and <em>overridden</em> the managed global PIM configuration is made identical to <em>config</em>. Because the module manages a single global configuration, both states behave the same; managed settings not listed in <em>config</em> are removed while unmanaged lines are preserved.</div>
+                        <div>With <em>deleted</em> the managed settings listed in <em>config</em> are removed. Without <em>config</em> all managed global PIM configuration is removed while unmanaged lines are preserved.</div>
                         <div>With <em>rendered</em> the commands for <em>config</em> are returned and nothing is sent to the device.</div>
                         <div>With <em>gathered</em> the configuration is read from the device and returned in <em>gathered</em>.</div>
                         <div>With <em>parsed</em> the text of <em>running_config</em> is converted to structured data.</div>
@@ -373,7 +373,7 @@ Notes
    - The configuration of the PIM interfaces (``ip pim sparse-mode``) and of the VRFs is not managed.
    - NX-OS replaces the default SSM range ``232.0.0.0/8`` when another range is configured. Add ``232.0.0.0/8`` to *ssm_range* to keep it. The default is not displayed in the running configuration and is not returned by the module.
    - A static RP without *group_list*, *prefix_list* and *route_map* is stored by NX-OS with the group list ``224.0.0.0/4``, which the module returns and expects in *replaced* and *overridden*.
-   - A static RP line with a keyword other than ``group-list``, ``prefix-list``, ``route-map`` and ``bidir`` is not recognised. *gathered* and *parsed* do not return it, and *replaced*, *overridden* and *deleted* do not remove it.
+   - A static RP line with a keyword other than ``group-list``, ``prefix-list``, ``route-map`` and ``bidir`` is not managed. *gathered* and *parsed* do not return it, and *replaced*, *overridden* and *deleted* preserve it.
    - ``cisco.nxos.nxos_pim`` and ``cisco.nxos.nxos_pim_rp_address`` manage a part of the same configuration. Prefer this module for declarative management, including *replaced*, *overridden* and *gathered*. Do not manage the same settings with both in one play.
 
 

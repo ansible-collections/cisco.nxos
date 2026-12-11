@@ -689,3 +689,167 @@ class TestNxosPimGlobalModule(TestNxosModule):
         result = self.execute_module(failed=True)
         self.assertIn("Unsupported parameters", result["msg"])
         self.assertIn("config.nonsense", result["msg"])
+
+    def test_nxos_pim_global_rejects_line_breaks(self):
+        """Test that CR/LF characters in CLI-interpolated string values are rejected across states."""
+
+        cases = [
+            (
+                "ssm_range_lf",
+                {"ssm_range": ["239.255.250.0/24\nusername rogue"]},
+                "config.ssm_range[0]",
+            ),
+            (
+                "ssm_range_cr",
+                {"ssm_range": ["239.255.250.0/24\r"]},
+                "config.ssm_range[0]",
+            ),
+            (
+                "rp_address_lf",
+                {"rp_addresses": [{"rp_address": "192.0.2.1\n"}]},
+                "config.rp_addresses[0].rp_address",
+            ),
+            (
+                "rp_group_list_lf",
+                {
+                    "rp_addresses": [
+                        {"rp_address": "192.0.2.1", "group_list": "239.255.0.0/16\n"},
+                    ],
+                },
+                "config.rp_addresses[0].group_list",
+            ),
+            (
+                "rp_prefix_list_cr",
+                {
+                    "rp_addresses": [
+                        {"rp_address": "192.0.2.1", "prefix_list": "PL_RP3\r\nip pim bfd"},
+                    ],
+                },
+                "config.rp_addresses[0].prefix_list",
+            ),
+            (
+                "rp_route_map_lf",
+                {
+                    "rp_addresses": [
+                        {"rp_address": "192.0.2.1", "route_map": "RM_RP4\nip pim bfd"},
+                    ],
+                },
+                "config.rp_addresses[0].route_map",
+            ),
+            (
+                "anycast_rp_lf",
+                {
+                    "anycast_rps": [
+                        {"anycast_rp": "192.0.2.10\n", "members": ["192.0.2.11"]},
+                    ],
+                },
+                "config.anycast_rps[0].anycast_rp",
+            ),
+            (
+                "anycast_member_cr",
+                {
+                    "anycast_rps": [
+                        {"anycast_rp": "192.0.2.10", "members": ["192.0.2.11\r"]},
+                    ],
+                },
+                "config.anycast_rps[0].members[0]",
+            ),
+        ]
+
+        for state in ("merged", "replaced", "overridden", "deleted", "rendered"):
+            for name, config, expected_path in cases:
+                with self.subTest(state=state, case=name):
+                    self.get_config.return_value = RUNNING
+                    set_module_args({"config": config, "state": state})
+                    result = self.execute_module(failed=True)
+                    self.assertIn("Line breaks are not allowed", result["msg"])
+                    self.assertIn(expected_path, result["msg"])
+                    self.assertNotIn("commands", result)
+                    self.assertNotIn("rendered", result)
+
+    def test_nxos_pim_global_rejects_duplicate_ssm_range(self):
+        """Test that duplicate entries in ssm_range are rejected across states."""
+
+        config = {"ssm_range": ["239.255.250.0/24", "239.255.250.0/24"]}
+        for state in ("merged", "replaced", "overridden", "deleted", "rendered"):
+            with self.subTest(state=state):
+                self.get_config.return_value = RUNNING
+                set_module_args({"config": config, "state": state})
+                result = self.execute_module(failed=True)
+                self.assertIn("Duplicate ssm_range", result["msg"])
+                self.assertIn("239.255.250.0/24", result["msg"])
+
+    def test_nxos_pim_global_rejects_duplicate_rp_addresses(self):
+        """Test that duplicate static RP entries (including implicit 224.0.0.0/4) are rejected."""
+
+        cases = [
+            (
+                "explicit_duplicate",
+                {
+                    "rp_addresses": [
+                        {"rp_address": "192.0.2.1", "group_list": "239.255.0.0/16"},
+                        {"rp_address": "192.0.2.1", "group_list": "239.255.0.0/16", "bidir": True},
+                    ],
+                },
+            ),
+            (
+                "implicit_all_groups_duplicate",
+                {
+                    "rp_addresses": [
+                        {"rp_address": "192.0.2.1"},
+                        {"rp_address": "192.0.2.1", "group_list": "224.0.0.0/4"},
+                    ],
+                },
+            ),
+        ]
+
+        for name, config in cases:
+            for state in ("merged", "replaced", "rendered"):
+                with self.subTest(case=name, state=state):
+                    self.get_config.return_value = ""
+                    set_module_args({"config": config, "state": state})
+                    result = self.execute_module(failed=True)
+                    self.assertIn("Duplicate rp_addresses", result["msg"])
+                    self.assertIn("192.0.2.1", result["msg"])
+
+    def test_nxos_pim_global_rejects_duplicate_anycast_rps(self):
+        """Test that duplicate anycast_rp entries and duplicate members are rejected."""
+
+        cases = [
+            (
+                "duplicate_anycast_rp",
+                {
+                    "anycast_rps": [
+                        {"anycast_rp": "192.0.2.10", "members": ["192.0.2.11"]},
+                        {"anycast_rp": "192.0.2.10", "members": ["192.0.2.12"]},
+                    ],
+                },
+                "Duplicate anycast_rp",
+            ),
+            (
+                "duplicate_member",
+                {
+                    "anycast_rps": [
+                        {"anycast_rp": "192.0.2.10", "members": ["192.0.2.11", "192.0.2.11"]},
+                    ],
+                },
+                "Duplicate member",
+            ),
+        ]
+
+        for name, config, expected in cases:
+            for state in ("merged", "replaced", "rendered"):
+                with self.subTest(case=name, state=state):
+                    self.get_config.return_value = ""
+                    set_module_args({"config": config, "state": state})
+                    result = self.execute_module(failed=True)
+                    self.assertIn(expected, result["msg"])
+                    self.assertIn("192.0.2.10", result["msg"])
+
+    def test_nxos_pim_global_facts_none_data_does_not_fail(self):
+        """Test that None returned by get_pim_global_data does not raise AttributeError."""
+
+        self.get_config.return_value = None
+        set_module_args({"state": "gathered"})
+        result = self.execute_module(changed=False)
+        self.assertEqual(result["gathered"], {})
