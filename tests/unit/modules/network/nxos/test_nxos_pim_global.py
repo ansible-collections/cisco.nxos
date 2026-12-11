@@ -903,6 +903,30 @@ class TestNxosPimGlobalModule(TestNxosModule):
             },
         )
 
+    def test_nxos_pim_global_rejects_empty_rp_and_anycast_addresses(self):
+        """Test that empty/whitespace rp_address and anycast_rp fail cleanly instead of KeyError."""
+
+        cases = [
+            ({"rp_addresses": [{"rp_address": ""}]}, "config.rp_addresses[0].rp_address"),
+            ({"rp_addresses": [{"rp_address": "   "}]}, "config.rp_addresses[0].rp_address"),
+            (
+                {"anycast_rps": [{"anycast_rp": "", "members": ["192.0.2.1"]}]},
+                "config.anycast_rps[0].anycast_rp",
+            ),
+            (
+                {"anycast_rps": [{"anycast_rp": "   ", "members": ["192.0.2.1"]}]},
+                "config.anycast_rps[0].anycast_rp",
+            ),
+        ]
+        for cfg, expected_path in cases:
+            for state in ("merged", "replaced", "overridden", "deleted", "rendered"):
+                with self.subTest(cfg=cfg, state=state):
+                    self.get_config.return_value = ""
+                    set_module_args({"config": cfg, "state": state})
+                    result = self.execute_module(failed=True)
+                    self.assertIn(expected_path, result["msg"])
+                    self.assertIn("must not be empty", result["msg"])
+
     def test_nxos_pim_global_facts_none_data_does_not_fail(self):
         """Test that None returned by get_pim_global_data does not raise AttributeError."""
 

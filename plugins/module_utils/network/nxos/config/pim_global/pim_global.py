@@ -109,12 +109,16 @@ class PimGlobal(ResourceModule):
 
     def _normalize_rp_entry(self, rp, idx, strict=False):
         """Build a normalized static RP dict and its (rp_address, selector_type, matcher) key."""
-        rp_address = rp[KEY_RP_ADDRESS]
+        rp_address = rp.get(KEY_RP_ADDRESS) or ""
         if strict:
             self._validate_single_line(
                 rp_address,
                 "config.rp_addresses[%d].rp_address" % idx,
             )
+            if not rp_address.strip():
+                self._module.fail_json(
+                    msg="config.rp_addresses[%d].rp_address must not be empty." % idx,
+                )
 
         entry = {KEY_RP_ADDRESS: rp_address}
         selector_key = None
@@ -157,12 +161,16 @@ class PimGlobal(ResourceModule):
         anycast_map = {}
         seen_rps = set()
         for idx, anycast in enumerate(anycast_list):
-            anycast_rp = anycast[KEY_ANYCAST_RP]
+            anycast_rp = anycast.get(KEY_ANYCAST_RP) or ""
             if strict:
                 self._validate_single_line(
                     anycast_rp,
                     "config.anycast_rps[%d].anycast_rp" % idx,
                 )
+                if not anycast_rp.strip():
+                    self._module.fail_json(
+                        msg="config.anycast_rps[%d].anycast_rp must not be empty." % idx,
+                    )
                 if anycast_rp in seen_rps:
                     self._module.fail_json(
                         msg="Duplicate anycast_rp '%s' in config.anycast_rps." % anycast_rp,
