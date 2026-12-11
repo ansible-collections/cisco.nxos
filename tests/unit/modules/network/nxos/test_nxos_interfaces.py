@@ -2178,3 +2178,11 @@ class TestNxosInterfacesModule(TestNxosModule):
                 result = self.execute_module(failed=True)
                 self.assertIn("Duplicate interface", result["msg"])
                 self.assertIn("Ethernet1/1", result["msg"])
+
+    def test_nxos_interfaces_rejects_empty_name(self):
+        for bad_name in ("", "   "):
+            for state in ("merged", "replaced", "overridden", "deleted", "purged", "rendered"):
+                with self.subTest(bad_name=bad_name, state=state):
+                    self._logical_playbook(config=[dict(name=bad_name)], state=state)
+                    result = self.execute_module(failed=True)
+                    self.assertIn("config[0].name must not be empty", result["msg"])
