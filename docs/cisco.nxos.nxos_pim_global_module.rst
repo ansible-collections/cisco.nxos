@@ -197,6 +197,7 @@ Parameters
                 <td>
                         <div>The static RP addresses (<code>ip pim rp-address</code>), one entry for each line.</div>
                         <div>An RP can have several entries with different group lists.</div>
+                        <div>Only one of <em>group_list</em>, <em>prefix_list</em> and <em>route_map</em> can be set for an entry.</div>
                 </td>
             </tr>
                                 <tr>

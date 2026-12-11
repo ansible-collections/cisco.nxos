@@ -927,6 +927,30 @@ class TestNxosPimGlobalModule(TestNxosModule):
                     self.assertIn(expected_path, result["msg"])
                     self.assertIn("must not be empty", result["msg"])
 
+    def test_nxos_pim_global_parsed_sorts_addresses_numerically(self):
+        """Test that RP addresses, anycast RPs, and members sort numerically by IP."""
+
+        running = (
+            "ip pim rp-address 192.0.2.10 group-list 239.1.0.0/16\n"
+            "ip pim rp-address 192.0.2.2 group-list 239.1.0.0/16\n"
+            "ip pim anycast-rp 192.0.2.20 192.0.2.10\n"
+            "ip pim anycast-rp 192.0.2.20 192.0.2.2\n"
+            "ip pim anycast-rp 192.0.2.3 192.0.2.1\n"
+        )
+        set_module_args({"running_config": running, "state": "parsed"})
+        result = self.execute_module(changed=False)
+        self.assertEqual(
+            [r["rp_address"] for r in result["parsed"]["rp_addresses"]],
+            ["192.0.2.2", "192.0.2.10"],
+        )
+        self.assertEqual(
+            result["parsed"]["anycast_rps"],
+            [
+                {"anycast_rp": "192.0.2.3", "members": ["192.0.2.1"]},
+                {"anycast_rp": "192.0.2.20", "members": ["192.0.2.2", "192.0.2.10"]},
+            ],
+        )
+
     def test_nxos_pim_global_facts_none_data_does_not_fail(self):
         """Test that None returned by get_pim_global_data does not raise AttributeError."""
 

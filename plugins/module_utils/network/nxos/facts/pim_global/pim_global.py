@@ -15,6 +15,8 @@ from __future__ import absolute_import, division, print_function
 
 __metaclass__ = type
 
+import ipaddress
+
 from ansible_collections.ansible.netcommon.plugins.module_utils.network.common import (
     utils,
 )
@@ -75,7 +77,16 @@ class PimGlobalFacts(object):
         return ansible_facts
 
     @staticmethod
-    def _post_parse(obj):
+    def _address_sort_key(value):
+        """Sort valid IPv4/IPv6 addresses numerically, falling back to lexical order."""
+        try:
+            addr = ipaddress.ip_address(value)
+            return (0, addr.version, int(addr), "")
+        except ValueError:
+            return (1, 0, 0, value)
+
+    @classmethod
+    def _post_parse(cls, obj):
         """
         Converts the intermediate data structure
         to valid format as per argspec.
@@ -87,12 +98,15 @@ class PimGlobalFacts(object):
             obj["rp_addresses"] = sorted(
                 rps.values(),
                 key=lambda k: (
-                    k["rp_address"],
+                    cls._address_sort_key(k["rp_address"]),
                     k.get("group_list") or k.get("prefix_list") or k.get("route_map") or "",
                 ),
             )
         anycast = obj.get("anycast_rps")
         if anycast:
             for entry in anycast.values():
-                entry["members"] = sorted(entry["members"])
-            obj["anycast_rps"] = sorted(anycast.values(), key=lambda k: k["anycast_rp"])
+                entry["members"] = sorted(entry["members"], key=cls._address_sort_key)
+            obj["anycast_rps"] = sorted(
+                anycast.values(),
+                key=lambda k: cls._address_sort_key(k["anycast_rp"]),
+            )

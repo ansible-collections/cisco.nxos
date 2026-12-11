@@ -70,6 +70,7 @@ options:
         description:
           - The static RP addresses (C(ip pim rp-address)), one entry for each line.
           - An RP can have several entries with different group lists.
+          - Only one of I(group_list), I(prefix_list) and I(route_map) can be set for an entry.
         type: list
         elements: dict
         suboptions:
