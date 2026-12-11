@@ -1,0 +1,6 @@
+---
+# Remove only test entries; ssm_range resets the whole line only when the test range is present.
+- name: Remove the global PIM configuration of the tests
+  cisco.nxos.nxos_pim_global:
+    config: "{{ config | combine({'ssm_range': ['239.255.250.0/24']}) }}"
+    state: deleted
