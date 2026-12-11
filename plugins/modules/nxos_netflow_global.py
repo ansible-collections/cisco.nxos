@@ -24,10 +24,11 @@ description:
 notes:
   - Tested against NX-OS 10.6(4) on N9K-C93180YC-FX.
   - Unsupported for Cisco MDS.
-  - The NetFlow commands only exist when C(feature netflow) is enabled, use C(cisco.nxos.nxos_feature) for it.
-  - NX-OS 10.6(4) supports only C(version 9) exporters, no C(sampler) and no flow monitor cache settings.
+  - Requires C(feature netflow) to be enabled (use C(cisco.nxos.nxos_feature)).
+  - Manages C(flow timeout), C(flow exporter) (C(version 9)), C(flow record) and C(flow monitor). Unmanaged lines
+    under those sections are reported with a warning and preserved by I(overridden) and I(deleted) without I(config).
   - A flow monitor has two exporters at most and its record can only be replaced, never removed.
-  - Settings given with their default value, or a flag given as C(false), are removed from the device.
+  - Settings given with their default value, or a boolean flag given as C(false), are removed from the device.
   - This module works with connection C(network_cli) and C(httpapi).
   - The I(parsed) state reads configuration from C(running_config) and does not connect to the device.
 author:
@@ -56,7 +57,7 @@ options:
         elements: dict
         suboptions:
           name:
-            description: The name of the flow exporter.
+            description: Unique flow exporter name.
             type: str
             required: true
           description:
@@ -107,7 +108,7 @@ options:
         elements: dict
         suboptions:
           name:
-            description: The name of the flow record.
+            description: Unique flow record name.
             type: str
             required: true
           description:
@@ -217,7 +218,7 @@ options:
         elements: dict
         suboptions:
           name:
-            description: The name of the flow monitor.
+            description: Unique flow monitor name.
             type: str
             required: true
           description:
@@ -238,13 +239,14 @@ options:
   state:
     description:
       - The state the configuration should be left in.
-      - With I(merged) what is given is added to the configuration and nothing is removed, except the settings that
-        are given with their default value or with C(false), which are removed.
-      - With I(replaced) the exporters, records and monitors that are listed are made identical to the given ones,
-        the ones that are not listed are not touched. The I(timeout) is set to the default when it is not given.
-      - With I(overridden) the same applies and what is not listed is removed, C(timeout) set to C(10) alone wipes everything.
-      - With I(deleted) the listed exporters, records and monitors are removed, without I(config) all of them
-        and the I(timeout).
+      - With I(merged) the provided settings are applied to the running configuration; settings given with their
+        default value or C(false) are removed, and setting C(destination) without C(vrf) resets the VRF to C(default).
+      - With I(replaced) the listed exporters, records and monitors are replaced by the provided configuration;
+        unlisted entities are left untouched, and I(timeout) is reset to its default when omitted.
+      - With I(overridden) all managed entities and I(timeout) are replaced by the provided configuration and
+        unlisted managed entities are removed; unmanaged configuration lines are preserved.
+      - With I(deleted) the listed exporters, records, monitors and I(timeout) are removed; without I(config) all
+        managed entities and I(timeout) are removed while unmanaged configuration lines are preserved.
       - With I(gathered) the configuration is read from the device.
       - With I(rendered) the commands for I(config) are returned without connecting to the device.
       - With I(parsed) I(running_config) is returned as structured data.

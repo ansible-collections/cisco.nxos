@@ -815,12 +815,54 @@ class TestNxosNetflowGlobalModule(TestNxosModule):
             )
             self.assertIn("2 exporters at most", result["msg"])
 
-    def test_nxos_netflow_global_negative_duplicate_exporters_of_a_monitor_count_once(self):
-        commands = self._commands(
-            "merged",
-            dict(monitors=[dict(name="NEW", exporters=["EXP1", "EXP1"])]),
-        )
-        self.assertEqual(commands, ["flow monitor NEW", "exporter EXP1"])
+    def test_nxos_netflow_global_negative_duplicate_exporters_of_a_monitor_are_rejected(self):
+        for state in ("merged", "replaced", "overridden", "rendered"):
+            result = self._fail(
+                config=dict(monitors=[dict(name="NEW", exporters=["EXP1", "EXP1"])]),
+                state=state,
+            )
+            self.assertIn("more than once", result["msg"])
+
+    def test_nxos_netflow_global_negative_duplicate_entity_names_are_rejected(self):
+        for config in (
+            dict(exporters=[dict(name="E"), dict(name="E")]),
+            dict(records=[dict(name="R"), dict(name="R")]),
+            dict(monitors=[dict(name="M"), dict(name="M")]),
+        ):
+            for state in ("merged", "replaced", "overridden", "deleted", "rendered"):
+                result = self._fail(config=config, state=state)
+                self.assertIn("more than once", result["msg"])
+
+    def test_nxos_netflow_global_negative_newlines_in_string_values_are_rejected(self):
+        for suffix in ("\nno flow timeout", "\rno flow timeout"):
+            cases = [
+                dict(exporters=[dict(name="E" + suffix)]),
+                dict(exporters=[dict(name="E", description="desc" + suffix)]),
+                dict(exporters=[dict(name="E", source="Eth1/1" + suffix)]),
+                dict(
+                    exporters=[
+                        dict(name="E", destination=dict(address="192.0.2.1" + suffix)),
+                    ],
+                ),
+                dict(
+                    exporters=[
+                        dict(
+                            name="E",
+                            destination=dict(address="192.0.2.1", vrf="mgmt" + suffix),
+                        ),
+                    ],
+                ),
+                dict(records=[dict(name="R" + suffix)]),
+                dict(records=[dict(name="R", description="desc" + suffix)]),
+                dict(monitors=[dict(name="M" + suffix)]),
+                dict(monitors=[dict(name="M", description="desc" + suffix)]),
+                dict(monitors=[dict(name="M", record="netflow-original" + suffix)]),
+                dict(monitors=[dict(name="M", exporters=["EXP1" + suffix])]),
+            ]
+            for config in cases:
+                for state in ("merged", "replaced", "overridden", "deleted", "rendered"):
+                    result = self._fail(config=config, state=state)
+                    self.assertIn("newline", result["msg"])
 
     def test_nxos_netflow_global_negative_record_types_cannot_be_mixed(self):
         cases = [
@@ -1069,6 +1111,15 @@ class TestNxosNetflowGlobalModule(TestNxosModule):
             state="overridden",
         )
         self.assertEqual(result["commands"], [])
+        # on a changing run populate_facts runs for both before and after; the warning fires once
+        result, warnings = self._warned(
+            True,
+            config=dict(timeout=20),
+            state="merged",
+        )
+        self.assertEqual(result["commands"], ["flow timeout 20"])
+        self.assertEqual(len(warnings), 1)
+        self.assertIn("something new 5", warnings[0])
 
     def test_nxos_netflow_global_values_only_the_device_has_are_not_validated(self):
         odd = dedent(

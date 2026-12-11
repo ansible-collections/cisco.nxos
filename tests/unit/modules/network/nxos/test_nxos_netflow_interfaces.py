@@ -256,36 +256,53 @@ class TestNxosNetflowInterfacesModule(TestNxosModule):
         self.get_config.return_value = BASE
         self._run(False, config=[dict(name="Ethernet1/1")], state="merged")
 
-    def test_nxos_netflow_interfaces_merged_the_same_monitor_twice_is_accepted(self):
+    def test_nxos_netflow_interfaces_duplicate_monitor_slot_is_rejected(self):
         self.get_config.return_value = BASE
         monitor = dict(monitor="MON_V4", direction="input")
-        self._run(
-            False,
-            config=[dict(name="Ethernet1/1", flow_monitors=[monitor, deepcopy(monitor)])],
-            state="merged",
-        )
+        for state in ("merged", "replaced", "overridden", "rendered"):
+            result = self._fail(
+                config=[dict(name="Ethernet1/1", flow_monitors=[monitor, deepcopy(monitor)])],
+                state=state,
+            )
+            self.assertIn("only one flow monitor is possible", result["msg"])
 
-    def test_nxos_netflow_interfaces_two_entries_of_an_interface_are_combined(self):
+    def test_nxos_netflow_interfaces_duplicate_interface_names_are_rejected(self):
         self.get_config.return_value = BASE
-        result = self._run(
-            True,
-            config=[
-                dict(name="Eth1/2", flow_monitors=[dict(monitor="MON_V4", direction="input")]),
-                dict(
-                    name="Ethernet1/2",
-                    flow_monitors=[dict(monitor="MON_V4", direction="output")],
-                ),
-            ],
-            state="merged",
-        )
-        self.assertEqual(
-            result["commands"],
-            [
-                "interface Ethernet1/2",
-                "ip flow monitor MON_V4 input",
-                "ip flow monitor MON_V4 output",
-            ],
-        )
+        for state in ("merged", "replaced", "overridden", "deleted", "rendered"):
+            result = self._fail(
+                config=[
+                    dict(name="Eth1/2", flow_monitors=[dict(monitor="MON_V4", direction="input")]),
+                    dict(
+                        name="Ethernet1/2",
+                        flow_monitors=[dict(monitor="MON_V4", direction="output")],
+                    ),
+                ],
+                state=state,
+            )
+            self.assertIn("given more than once", result["msg"])
+
+    def test_nxos_netflow_interfaces_newlines_in_string_values_are_rejected(self):
+        self.get_config.return_value = BASE
+        for suffix in ("\nshutdown", "\rshutdown"):
+            cases = [
+                [
+                    dict(
+                        name="Eth1/2" + suffix,
+                        flow_monitors=[dict(monitor="MON_V4", direction="input")],
+                    ),
+                ],
+                [dict(name="Ethernet1/2" + suffix)],
+                [
+                    dict(
+                        name="Ethernet1/2",
+                        flow_monitors=[dict(monitor="MON_V4" + suffix, direction="input")],
+                    ),
+                ],
+            ]
+            for config in cases:
+                for state in ("merged", "replaced", "overridden", "deleted", "rendered"):
+                    result = self._fail(config=config, state=state)
+                    self.assertIn("newline", result["msg"])
 
     # replaced
 

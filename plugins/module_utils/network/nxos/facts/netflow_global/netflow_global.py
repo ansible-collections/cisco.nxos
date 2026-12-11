@@ -44,7 +44,7 @@ def _unprotect(value):
 class NetflowGlobalFacts(object):
     """The nxos netflow_global facts class"""
 
-    def __init__(self, module, subspec="config", options="options"):
+    def __init__(self, module):
         self._module = module
         self.argument_spec = NetflowGlobalArgs.argument_spec
 
@@ -60,7 +60,7 @@ class NetflowGlobalFacts(object):
         blocks = dict((section, []) for section in SECTIONS)
         blocks["global"] = []
         current = "global"
-        for line in data.splitlines():
+        for line in (data or "").splitlines():
             if not line.strip():
                 continue
             if not line.startswith(" "):
@@ -70,6 +70,16 @@ class NetflowGlobalFacts(object):
                         current = section
             blocks[current].append(line.rstrip())
         return blocks
+
+    def _warn_unparsed(self, unparsed):
+        if not unparsed or getattr(self._module, "_netflow_global_unparsed_warned", False):
+            return
+        self._module._netflow_global_unparsed_warned = True
+        self._module.warn(
+            "these lines of the running configuration are not managed by the module and ignored: {0}".format(
+                "; ".join(line.strip() for line in unparsed),
+            ),
+        )
 
     def populate_facts(self, connection, ansible_facts, data=None):
         """Populate the facts for NetflowGlobal network resource.
@@ -98,12 +108,7 @@ class NetflowGlobalFacts(object):
                 if not IGNORED.match(line)
                 and not any(re.match(p["getval"], line) for p in parser.PARSERS)
             )
-        if unparsed:
-            self._module.warn(
-                "these lines of the running configuration are not managed by the module and ignored: {0}".format(
-                    "; ".join(line.strip() for line in unparsed),
-                ),
-            )
+        self._warn_unparsed(unparsed)
 
         for monitor in objs.get("monitors", {}).values():
             if "exporter_names" in monitor:

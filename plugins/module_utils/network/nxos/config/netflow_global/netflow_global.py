@@ -53,11 +53,6 @@ VERSION_9_KEYS = (
     "option_exporter_stats_timeout",
     "option_interface_table_timeout",
 )
-VERSION_9_COMMANDS = {
-    "template_data_timeout": "template data timeout",
-    "option_exporter_stats_timeout": "option exporter-stats timeout",
-    "option_interface_table_timeout": "option interface-table timeout",
-}
 # numeric ranges, (minimum, maximum)
 RANGES = {
     "timeout": (5, 60),
@@ -174,29 +169,9 @@ class NetflowGlobal(ResourceModule):
 
         for kind in KINDS:
             for name in self._doomed(kind, want[kind], have[kind]):
-                deletes[kind].append("no flow {0} {1}".format(SINGULAR[kind], name))
-            if self.state == "deleted":
-                continue
-            for name, (entity, resets) in want[kind].items():
-                current = have[kind].get(name)
-                removes, adds, version_9 = self._diff(
-                    kind,
-                    name,
-                    entity,
-                    resets,
-                    current[0] if current else {},
-                )
-                header = "flow {0} {1}".format(SINGULAR[kind], name)
-                if kind == "monitors":
-                    if removes:
-                        monitors_first.extend([header] + removes)
-                    commands = adds
-                else:
-                    commands = removes + adds
-                    if version_9:
-                        commands += ["version 9"] + version_9
-                if commands or current is None:
-                    changes[kind].extend([header] + commands)
+                deletes[kind].append(self._render_header(kind, name, negate=True))
+            if self.state != "deleted":
+                self._collect_changes(kind, want[kind], have[kind], monitors_first, changes[kind])
 
         global_removals, global_changes = self._compare_timeout(want, have)
 
@@ -211,6 +186,32 @@ class NetflowGlobal(ResourceModule):
             + changes["records"]
             + changes["monitors"]
         )
+
+    def _collect_changes(self, kind, wanted, existing, monitors_first, target):
+        """Append the configuration commands of one entity kind into target (and monitors_first)."""
+        for name, (entity, resets) in wanted.items():
+            current = existing.get(name)
+            removes, adds, version_9 = self._diff(
+                kind,
+                name,
+                entity,
+                resets,
+                current[0] if current else {},
+            )
+            header = self._render_header(kind, name, negate=False)
+            if kind == "monitors":
+                if removes:
+                    monitors_first.extend([header] + removes)
+                commands = adds
+            else:
+                commands = removes + adds
+                if version_9:
+                    commands += ["version 9"] + version_9
+            if commands or current is None:
+                target.extend([header] + commands)
+
+    def _render_header(self, kind, name, negate):
+        return self._tmplt.render({"name": name}, SINGULAR[kind], negate)
 
     def _doomed(self, kind, wanted, existing):
         """The names of the entities that are removed."""
@@ -233,8 +234,8 @@ class NetflowGlobal(ResourceModule):
     def _compare_timeout(self, want, have):
         wanted, reset = want["timeout"]
         current = have["timeout"][0]
-        remove = ["no flow timeout"]
-        change = ["flow timeout {0}".format(wanted)]
+        remove = [self._tmplt.render({}, "timeout", True)]
+        change = [self._tmplt.render({"timeout": wanted}, "timeout", False)]
         if self.state == "deleted":
             if current is not None and (not self.want or "timeout" in self.want):
                 return remove, []
@@ -278,7 +279,7 @@ class NetflowGlobal(ResourceModule):
             if key == "exporters":
                 removes.extend(self._render(kind, key, item, True) for item in value)
             elif kind == "exporters" and key in VERSION_9_KEYS:
-                version_9.append(self._default_command(key))
+                version_9.append(self._render(kind, key, EXPORTER_DEFAULTS[key], False))
             else:
                 removes.append(self._render(kind, key, value, True))
 
@@ -296,7 +297,7 @@ class NetflowGlobal(ResourceModule):
                     self._render(kind, key, item, True) for item in old if item not in value
                 )
             elif kind == "exporters" and key in VERSION_9_KEYS:
-                version_9.append("{0} {1}".format(VERSION_9_COMMANDS[key], value))
+                version_9.append(self._render(kind, key, value, False))
             else:
                 if key == "destination" and "vrf" not in value and "vrf" in current.get(key, {}):
                     # the device keeps the VRF of the current destination unless it is given
@@ -340,35 +341,31 @@ class NetflowGlobal(ResourceModule):
         commands are applied, the device would stop in the middle of the configuration.
         """
         for kind in ("exporters", "records"):
-            if self.state == "overridden":
-                known = set(want[kind])
-            else:
-                known = set(want[kind]) | set(have[kind])
-            for name, (monitor, _resets) in want["monitors"].items():
-                used = (
-                    monitor.get("exporters", []) if kind == "exporters" else [monitor.get("record")]
+            known = set(want[kind])
+            if self.state != "overridden":
+                known |= set(have[kind])
+            self._check_kind_references(kind, want["monitors"], known)
+
+    def _check_kind_references(self, kind, monitors, known):
+        for name, (monitor, _resets) in monitors.items():
+            used = monitor.get("exporters", []) if kind == "exporters" else [monitor.get("record")]
+            for item in used:
+                if item is None or item in known:
+                    continue
+                if kind == "records" and item.startswith(PREDEFINED_RECORD_PREFIX):
+                    continue
+                self._module.fail_json(
+                    msg="monitor {0} uses the {1} '{2}' that does not exist".format(
+                        name,
+                        SINGULAR[kind],
+                        item,
+                    ),
                 )
-                for item in used:
-                    if item is None or item in known:
-                        continue
-                    if kind == "records" and item.startswith(PREDEFINED_RECORD_PREFIX):
-                        continue
-                    self._module.fail_json(
-                        msg="monitor {0} uses the {1} '{2}' that does not exist".format(
-                            name,
-                            SINGULAR[kind],
-                            item,
-                        ),
-                    )
 
     @staticmethod
     def _ordered(kind, settings):
         order = ORDER[kind]
         return dict((key, settings[key]) for key in order if key in settings)
-
-    @staticmethod
-    def _default_command(key):
-        return "{0} {1}".format(VERSION_9_COMMANDS[key], EXPORTER_DEFAULTS[key])
 
     def _render(self, kind, key, value, negate):
         parser = "{0}.{1}".format(SINGULAR[kind], key)
@@ -376,6 +373,12 @@ class NetflowGlobal(ResourceModule):
         return self._tmplt.render(data, parser, negate)
 
     # normalisation
+
+    def _check_no_newlines(self, label, value, strict):
+        if strict and isinstance(value, str) and ("\r" in value or "\n" in value):
+            self._module.fail_json(
+                msg="{0} must not contain newline characters".format(label),
+            )
 
     def _normalize(self, cfg, strict):
         """Return the configuration as {kind: {name: (settings, resets)}}, the settings are flat
@@ -398,7 +401,8 @@ class NetflowGlobal(ResourceModule):
             entities = {}
             for entity in cfg.get(kind) or []:
                 name = entity["name"]
-                if name in entities:
+                self._check_no_newlines("{0} name".format(SINGULAR[kind]), name, strict)
+                if strict and name in entities:
                     self._module.fail_json(
                         msg="{0} '{1}' is given more than once".format(SINGULAR[kind], name),
                     )
@@ -416,6 +420,7 @@ class NetflowGlobal(ResourceModule):
     def _normalize_entity(self, kind, entity, strict):
         flat = _flatten(entity)
         resets = set()
+        name = entity["name"]
         for key in list(flat):
             value = flat[key]
             if value is None:
@@ -425,13 +430,34 @@ class NetflowGlobal(ResourceModule):
                 resets.add(key)
             elif key in RANGES:
                 self._check_range(key, value, strict)
+            elif isinstance(value, str):
+                self._check_no_newlines(
+                    "{0} '{1}' {2}".format(SINGULAR[kind], name, key),
+                    value,
+                    strict,
+                )
         if kind == "exporters":
-            self._normalize_exporter(flat, resets, strict)
+            self._normalize_exporter(name, flat, resets, strict)
         if kind == "monitors" and "exporters" in flat:
-            flat["exporters"] = list(dict.fromkeys(flat["exporters"]))
+            self._normalize_monitor_exporters(name, flat, strict)
         return flat, resets
 
-    def _normalize_exporter(self, flat, resets, strict):
+    def _normalize_monitor_exporters(self, name, flat, strict):
+        seen = set()
+        exporters = []
+        for item in flat["exporters"]:
+            self._check_no_newlines("monitor '{0}' exporters".format(name), item, strict)
+            if item in seen:
+                if strict:
+                    self._module.fail_json(
+                        msg="monitor '{0}' lists exporter '{1}' more than once".format(name, item),
+                    )
+                continue
+            seen.add(item)
+            exporters.append(item)
+        flat["exporters"] = exporters
+
+    def _normalize_exporter(self, name, flat, resets, strict):
         for key, default in EXPORTER_DEFAULTS.items():
             if flat.get(key) == default:
                 del flat[key]
@@ -441,6 +467,16 @@ class NetflowGlobal(ResourceModule):
         destination = flat.get("destination")
         if not destination:
             return
+        self._check_no_newlines(
+            "exporter '{0}' destination.address".format(name),
+            destination.get("address"),
+            strict,
+        )
+        self._check_no_newlines(
+            "exporter '{0}' destination.vrf".format(name),
+            destination.get("vrf"),
+            strict,
+        )
         if strict:
             try:
                 ipaddress.ip_address(destination["address"])

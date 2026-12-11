@@ -148,30 +148,52 @@ class NetflowInterfaces(ResourceModule):
                 if name not in wantd:
                     self._interface(name, {}, have, prune=True)
 
+    def _check_no_newlines(self, label, value):
+        if isinstance(value, str) and ("\r" in value or "\n" in value):
+            self._module.fail_json(
+                msg="{0} must not contain newline characters".format(label),
+            )
+
     def _slots(self, entries, strict):
         """Return {interface: {(protocol, direction): monitor}}.
 
         An interface can have one monitor for each protocol and direction, the
-        user is told when more than one is given for the same.
+        user is told when an interface or a protocol/direction slot is repeated.
         """
         result = {}
         for entry in entries:
-            name = normalize_interface(entry["name"])
+            raw_name = entry["name"]
+            if strict:
+                self._check_no_newlines("interface name", raw_name)
+            name = normalize_interface(raw_name)
+            if strict and name in result:
+                self._module.fail_json(
+                    msg="interface '{0}' is given more than once".format(name),
+                )
             slots = result.setdefault(name, {})
-            for item in entry.get("flow_monitors") or []:
-                slot = (item.get("protocol") or "ipv4", item["direction"])
-                if strict and slots.get(slot, item["monitor"]) != item["monitor"]:
-                    self._module.fail_json(
-                        msg="{0}: only one flow monitor is possible for the protocol {1} and the direction {2}, got '{3}' and '{4}'".format(
-                            name,
-                            slot[0],
-                            slot[1],
-                            slots[slot],
-                            item["monitor"],
-                        ),
-                    )
-                slots[slot] = item["monitor"]
+            self._fill_slots(name, entry.get("flow_monitors") or [], slots, strict)
         return result
+
+    def _fill_slots(self, name, items, slots, strict):
+        for item in items:
+            monitor = item["monitor"]
+            if strict:
+                self._check_no_newlines(
+                    "interface '{0}' flow_monitors.monitor".format(name),
+                    monitor,
+                )
+            slot = (item.get("protocol") or "ipv4", item["direction"])
+            if strict and slot in slots:
+                self._module.fail_json(
+                    msg="{0}: only one flow monitor is possible for the protocol {1} and the direction {2}, got '{3}' and '{4}'".format(
+                        name,
+                        slot[0],
+                        slot[1],
+                        slots[slot],
+                        monitor,
+                    ),
+                )
+            slots[slot] = monitor
 
     def _interface(self, name, want, have, prune):
         """The commands of one interface.

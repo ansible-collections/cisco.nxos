@@ -35,7 +35,7 @@ DIRECTIONS = ("input", "output")
 class NetflowInterfacesFacts(object):
     """The nxos netflow_interfaces facts class"""
 
-    def __init__(self, module, subspec="config", options="options"):
+    def __init__(self, module):
         self._module = module
         self.argument_spec = NetflowInterfacesArgs.argument_spec
 
@@ -60,7 +60,7 @@ class NetflowInterfacesFacts(object):
         if not data:
             data = self.get_config(connection)
 
-        lines = [line.rstrip() for line in data.splitlines()]
+        lines = [line.rstrip() for line in (data or "").splitlines()]
         parser = NetflowInterfacesTemplate(lines=lines, module=self._module)
         objs = []
         for entry in parser.parse().values():

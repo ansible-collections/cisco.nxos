@@ -48,7 +48,7 @@ options:
     elements: dict
     suboptions:
       name:
-        description: The name of the interface, for example C(Ethernet1/1), C(port-channel10) or C(Vlan100). Interface names are normalised.
+        description: Unique interface name, for example C(Ethernet1/1), C(port-channel10) or C(Vlan100). Interface names are normalised.
         type: str
         required: true
       flow_monitors:
@@ -78,10 +78,13 @@ options:
   state:
     description:
       - The state the configuration should be left in.
-      - With I(merged) the flow monitors are added, a flow monitor with another name for the same protocol and direction is replaced.
-      - With I(replaced) the flow monitors of the interfaces in I(config) are replaced by the given ones.
-      - With I(overridden) the flow monitors of all the interfaces are replaced, the interfaces not in I(config) lose theirs.
-      - With I(deleted) the flow monitors of the interfaces in I(config) are removed, without I(config) those of all the interfaces.
+      - With I(merged) the provided flow monitors are applied; an existing flow monitor for the same protocol and
+        direction with a different name is removed first and replaced.
+      - With I(replaced) the flow monitors of the interfaces in I(config) are replaced by the provided ones.
+      - With I(overridden) the flow monitors of all interfaces are replaced by I(config) and interfaces not in
+        I(config) have their flow monitors removed; other interface settings are preserved.
+      - With I(deleted) the flow monitors of the interfaces in I(config) are removed, or those of all interfaces when
+        I(config) is omitted.
       - With I(gathered), I(rendered) and I(parsed) nothing is changed on the device.
     type: str
     choices:

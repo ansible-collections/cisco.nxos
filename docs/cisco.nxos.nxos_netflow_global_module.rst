@@ -170,7 +170,7 @@ Parameters
                 <td>
                 </td>
                 <td>
-                        <div>The name of the flow exporter.</div>
+                        <div>Unique flow exporter name.</div>
                 </td>
             </tr>
             <tr>
@@ -327,7 +327,7 @@ Parameters
                 <td>
                 </td>
                 <td>
-                        <div>The name of the flow monitor.</div>
+                        <div>Unique flow monitor name.</div>
                 </td>
             </tr>
             <tr>
@@ -1026,7 +1026,7 @@ Parameters
                 <td>
                 </td>
                 <td>
-                        <div>The name of the flow record.</div>
+                        <div>Unique flow record name.</div>
                 </td>
             </tr>
 
@@ -1086,10 +1086,10 @@ Parameters
                 </td>
                 <td>
                         <div>The state the configuration should be left in.</div>
-                        <div>With <em>merged</em> what is given is added to the configuration and nothing is removed, except the settings that are given with their default value or with <code>false</code>, which are removed.</div>
-                        <div>With <em>replaced</em> the exporters, records and monitors that are listed are made identical to the given ones, the ones that are not listed are not touched. The <em>timeout</em> is set to the default when it is not given.</div>
-                        <div>With <em>overridden</em> the same applies and what is not listed is removed, <code>timeout</code> set to <code>10</code> alone wipes everything.</div>
-                        <div>With <em>deleted</em> the listed exporters, records and monitors are removed, without <em>config</em> all of them and the <em>timeout</em>.</div>
+                        <div>With <em>merged</em> the provided settings are applied to the running configuration; settings given with their default value or <code>false</code> are removed, and setting <code>destination</code> without <code>vrf</code> resets the VRF to <code>default</code>.</div>
+                        <div>With <em>replaced</em> the listed exporters, records and monitors are replaced by the provided configuration; unlisted entities are left untouched, and <em>timeout</em> is reset to its default when omitted.</div>
+                        <div>With <em>overridden</em> all managed entities and <em>timeout</em> are replaced by the provided configuration and unlisted managed entities are removed; unmanaged configuration lines are preserved.</div>
+                        <div>With <em>deleted</em> the listed exporters, records, monitors and <em>timeout</em> are removed; without <em>config</em> all managed entities and <em>timeout</em> are removed while unmanaged configuration lines are preserved.</div>
                         <div>With <em>gathered</em> the configuration is read from the device.</div>
                         <div>With <em>rendered</em> the commands for <em>config</em> are returned without connecting to the device.</div>
                         <div>With <em>parsed</em> <em>running_config</em> is returned as structured data.</div>
@@ -1105,10 +1105,10 @@ Notes
 .. note::
    - Tested against NX-OS 10.6(4) on N9K-C93180YC-FX.
    - Unsupported for Cisco MDS.
-   - The NetFlow commands only exist when ``feature netflow`` is enabled, use ``cisco.nxos.nxos_feature`` for it.
-   - NX-OS 10.6(4) supports only ``version 9`` exporters, no ``sampler`` and no flow monitor cache settings.
+   - Requires ``feature netflow`` to be enabled (use ``cisco.nxos.nxos_feature``).
+   - Manages ``flow timeout``, ``flow exporter`` (``version 9``), ``flow record`` and ``flow monitor``. Unmanaged lines under those sections are reported with a warning and preserved by *overridden* and *deleted* without *config*.
    - A flow monitor has two exporters at most and its record can only be replaced, never removed.
-   - Settings given with their default value, or a flag given as ``false``, are removed from the device.
+   - Settings given with their default value, or a boolean flag given as ``false``, are removed from the device.
    - This module works with connection ``network_cli`` and ``httpapi``.
    - The *parsed* state reads configuration from ``running_config`` and does not connect to the device.
 

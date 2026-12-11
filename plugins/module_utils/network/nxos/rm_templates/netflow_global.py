@@ -26,6 +26,9 @@ from ansible_collections.ansible.netcommon.plugins.module_utils.network.common.r
 # this text stays a string, the facts remove it
 PROTECT = "text:"
 
+_NAME = "{{ name }}"
+_VALUE = "{{ value }}"
+
 # the lines of the running configuration are split in these sections, each one has its own parsers
 SECTIONS = ("exporter", "record", "monitor")
 
@@ -36,10 +39,10 @@ def _header(section):
         "name": section,
         "section": section,
         "getval": re.compile(r"^flow\s" + section + r"\s(?P<name>\S+)\s*$"),
-        "setval": "flow " + section + " {{ name }}",
+        "setval": "flow " + section + " " + _NAME,
         "result": {
             plural: {
-                "{{ name }}": {"name": PROTECT + "{{ name }}"},
+                _NAME: {"name": PROTECT + _NAME},
             },
         },
         "shared": True,
@@ -52,10 +55,10 @@ def _text(section, name, keyword, indent=r"\s+"):
     return {
         "name": section + "." + name,
         "section": section,
-        "getval": re.compile("^" + indent + keyword + r"\s(?P<value>.+?)\s*$"),
+        "getval": re.compile("^" + indent + keyword + r"\s(?P<value>\S+(?:\s+\S+)*)\s*$"),
         "setval": keyword + " {{ " + name + " }}",
         "remval": keyword,
-        "result": {plural: {"{{ name }}": {name: PROTECT + "{{ value }}"}}},
+        "result": {plural: {_NAME: {name: PROTECT + _VALUE}}},
     }
 
 
@@ -68,7 +71,7 @@ def _number(section, name, keyword, indent=r"\s+"):
         "getval": re.compile("^" + indent + re.escape(keyword) + r"\s(?P<value>\d+)\s*$"),
         "setval": keyword + " {{ " + name + " }}",
         "remval": keyword,
-        "result": {plural: {"{{ name }}": {name: "{{ value }}"}}},
+        "result": {plural: {_NAME: {name: _VALUE}}},
     }
 
 
@@ -86,7 +89,7 @@ def _flag(name, keyword):
         "section": "record",
         "getval": re.compile(r"^\s+" + keyword.replace(" ", r"\s") + r"\s*$"),
         "setval": keyword,
-        "result": {"records": {"{{ name }}": _nested(name)}},
+        "result": {"records": {_NAME: _nested(name)}},
     }
 
 
@@ -130,6 +133,7 @@ class NetflowGlobalTemplate(NetworkTemplate):
             "name": "timeout",
             "getval": re.compile(r"^flow\stimeout\s(?P<timeout>\d+)\s*$"),
             "setval": "flow timeout {{ timeout }}",
+            "remval": "flow timeout",
             "result": {"timeout": "{{ timeout }}"},
         },
         _header("exporter"),
@@ -147,7 +151,7 @@ class NetflowGlobalTemplate(NetworkTemplate):
                       "{{ ' use-vrf ' ~ destination.vrf if destination.vrf is defined else '' }}",
             "result": {
                 "exporters": {
-                    "{{ name }}": {
+                    _NAME: {
                         "destination": {"address": "{{ address }}", "vrf": "{{ vrf }}"},
                     },
                 },
@@ -160,7 +164,7 @@ class NetflowGlobalTemplate(NetworkTemplate):
             "getval": re.compile(r"^\s+source\s(?P<value>\S+)\s*$"),
             "setval": "source {{ source }}",
             "remval": "source",
-            "result": {"exporters": {"{{ name }}": {"source": PROTECT + "{{ value }}"}}},
+            "result": {"exporters": {_NAME: {"source": PROTECT + _VALUE}}},
         },
         _number("exporter", "dscp", "dscp"),
         _number("exporter", "template_data_timeout", "template data timeout"),
@@ -180,7 +184,7 @@ class NetflowGlobalTemplate(NetworkTemplate):
             "getval": re.compile(r"^\s+exporter\s(?P<value>\S+)\s*$"),
             "setval": "exporter {{ exporter }}",
             # the template does not keep the order of a list, a dict does: the facts turn it into a list
-            "result": {"monitors": {"{{ name }}": {"exporter_names": {PROTECT + "{{ value }}": "{{ True }}"}}}},
+            "result": {"monitors": {_NAME: {"exporter_names": {PROTECT + _VALUE: "{{ True }}"}}}},
         },
     ]
     # fmt: on

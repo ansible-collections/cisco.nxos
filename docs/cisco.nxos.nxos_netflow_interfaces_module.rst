@@ -145,7 +145,7 @@ Parameters
                 <td>
                 </td>
                 <td>
-                        <div>The name of the interface, for example <code>Ethernet1/1</code>, <code>port-channel10</code> or <code>Vlan100</code>. Interface names are normalised.</div>
+                        <div>Unique interface name, for example <code>Ethernet1/1</code>, <code>port-channel10</code> or <code>Vlan100</code>. Interface names are normalised.</div>
                 </td>
             </tr>
 
@@ -188,10 +188,10 @@ Parameters
                 </td>
                 <td>
                         <div>The state the configuration should be left in.</div>
-                        <div>With <em>merged</em> the flow monitors are added, a flow monitor with another name for the same protocol and direction is replaced.</div>
-                        <div>With <em>replaced</em> the flow monitors of the interfaces in <em>config</em> are replaced by the given ones.</div>
-                        <div>With <em>overridden</em> the flow monitors of all the interfaces are replaced, the interfaces not in <em>config</em> lose theirs.</div>
-                        <div>With <em>deleted</em> the flow monitors of the interfaces in <em>config</em> are removed, without <em>config</em> those of all the interfaces.</div>
+                        <div>With <em>merged</em> the provided flow monitors are applied; an existing flow monitor for the same protocol and direction with a different name is removed first and replaced.</div>
+                        <div>With <em>replaced</em> the flow monitors of the interfaces in <em>config</em> are replaced by the provided ones.</div>
+                        <div>With <em>overridden</em> the flow monitors of all interfaces are replaced by <em>config</em> and interfaces not in <em>config</em> have their flow monitors removed; other interface settings are preserved.</div>
+                        <div>With <em>deleted</em> the flow monitors of the interfaces in <em>config</em> are removed, or those of all interfaces when <em>config</em> is omitted.</div>
                         <div>With <em>gathered</em>, <em>rendered</em> and <em>parsed</em> nothing is changed on the device.</div>
                 </td>
             </tr>
