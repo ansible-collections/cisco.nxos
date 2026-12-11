@@ -26,10 +26,10 @@
         that:
           - result['changed'] == false
   always:
-    - name: Reset the SSM range to the default
+    - name: Reset the SSM range if the overridden test set it to none
       cisco.nxos.nxos_pim_global:
         config:
           ssm_range:
-            - 232.0.0.0/8
-        state: replaced
+            - none
+        state: deleted
     - ansible.builtin.include_tasks: _remove_config.yaml

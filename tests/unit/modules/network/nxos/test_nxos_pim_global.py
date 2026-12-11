@@ -846,6 +846,63 @@ class TestNxosPimGlobalModule(TestNxosModule):
                     self.assertIn(expected, result["msg"])
                     self.assertIn("192.0.2.10", result["msg"])
 
+    def test_nxos_pim_global_deleted_ssm_range_not_configured_is_noop(self):
+        """Test that state deleted with ssm_range skips reset when none of the listed ranges is in have."""
+
+        have = "ip pim ssm range 232.0.0.0/8 239.255.250.0/24\n"
+        self._run(
+            {"config": {"ssm_range": ["239.1.1.0/24"]}, "state": "deleted"},
+            have=have,
+            changed=False,
+        )
+        self._run(
+            {"config": {"ssm_range": ["none"]}, "state": "deleted"},
+            have=have,
+            changed=False,
+        )
+
+    def test_nxos_pim_global_deleted_ssm_range_none_when_configured(self):
+        """Test that state deleted with ssm_range: [none] resets the line when none is configured."""
+
+        result = self._run(
+            {"config": {"ssm_range": ["none"]}, "state": "deleted"},
+            have="ip pim ssm range none\n",
+        )
+        self.assertEqual(result["commands"], ["no ip pim ssm range none"])
+
+    def test_nxos_pim_global_rejects_ssm_range_none_with_other_ranges(self):
+        """Test that combining 'none' with another SSM range is rejected across all config states."""
+
+        config = {"ssm_range": ["none", "239.1.1.0/24"]}
+        for state in ("merged", "replaced", "overridden", "deleted", "rendered"):
+            with self.subTest(state=state):
+                self.get_config.return_value = RUNNING
+                set_module_args({"config": config, "state": state})
+                result = self.execute_module(failed=True)
+                self.assertIn("none", result["msg"])
+                self.assertIn("config.ssm_range", result["msg"])
+                self.assertNotIn("commands", result)
+                self.assertNotIn("rendered", result)
+
+    def test_nxos_pim_global_parsed_rp_same_name_different_selectors(self):
+        """Test that prefix-list and route-map with the same name for one RP parse as separate entries."""
+
+        running = (
+            "ip pim rp-address 192.0.2.1 prefix-list SHARED\n"
+            "ip pim rp-address 192.0.2.1 route-map SHARED\n"
+        )
+        set_module_args({"running_config": running, "state": "parsed"})
+        result = self.execute_module(changed=False)
+        self.assertEqual(
+            result["parsed"],
+            {
+                "rp_addresses": [
+                    {"rp_address": "192.0.2.1", "prefix_list": "SHARED"},
+                    {"rp_address": "192.0.2.1", "route_map": "SHARED"},
+                ],
+            },
+        )
+
     def test_nxos_pim_global_facts_none_data_does_not_fail(self):
         """Test that None returned by get_pim_global_data does not raise AttributeError."""
 

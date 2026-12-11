@@ -101,10 +101,14 @@ class PimGlobal(ResourceModule):
                     )
                 seen.add(item)
             result.append(item)
+        if strict and "none" in seen and len(result) > 1:
+            self._module.fail_json(
+                msg="'none' cannot be combined with other entries in config.ssm_range.",
+            )
         return result
 
     def _normalize_rp_entry(self, rp, idx, strict=False):
-        """Build a normalized static RP dict and its (rp_address, matcher) key."""
+        """Build a normalized static RP dict and its (rp_address, selector_type, matcher) key."""
         rp_address = rp[KEY_RP_ADDRESS]
         if strict:
             self._validate_single_line(
@@ -113,7 +117,7 @@ class PimGlobal(ResourceModule):
             )
 
         entry = {KEY_RP_ADDRESS: rp_address}
-        matcher_key = None
+        selector_key = None
         for field in ("prefix_list", "route_map", "group_list"):
             val = rp.get(field)
             if val:
@@ -123,26 +127,26 @@ class PimGlobal(ResourceModule):
                         "config.rp_addresses[%d].%s" % (idx, field),
                     )
                 entry[field] = val
-                matcher_key = val
+                selector_key = (field, val)
                 break
 
-        if matcher_key is None:
+        if selector_key is None:
             entry["group_list"] = RP_ALL_GROUPS
-            matcher_key = RP_ALL_GROUPS
+            selector_key = ("group_list", RP_ALL_GROUPS)
 
         if rp.get("bidir"):
             entry["bidir"] = True
 
-        return (rp_address, matcher_key), entry
+        return (rp_address, selector_key[0], selector_key[1]), entry
 
     def _normalize_rps(self, rp_list, strict=False):
-        """Convert rp_addresses list to a dict keyed by (rp_address, group matcher)."""
+        """Convert rp_addresses list to a dict keyed by (rp_address, selector_type, matcher)."""
         rps = {}
         for idx, rp in enumerate(rp_list):
             key, entry = self._normalize_rp_entry(rp, idx, strict=strict)
             if strict and key in rps:
                 self._module.fail_json(
-                    msg="Duplicate rp_addresses entry for rp_address '%s' and '%s' in config.rp_addresses."
+                    msg="Duplicate rp_addresses entry for rp_address '%s' and %s '%s' in config.rp_addresses."
                     % key,
                 )
             rps[key] = entry
@@ -248,10 +252,16 @@ class PimGlobal(ResourceModule):
         Everything in have stays except what is listed in want, so that comparing
         against it only negates what is listed.
         """
+        want_ssm = want[KEY_SSM_RANGE]
+        have_ssm = have[KEY_SSM_RANGE]
+        if want_ssm and any(r in have_ssm for r in want_ssm):
+            remaining_ssm = []
+        else:
+            remaining_ssm = have_ssm
         remaining = {
             "rps": {k: v for k, v in have["rps"].items() if k not in want["rps"]},
             "anycast": {k: v for k, v in have["anycast"].items() if k not in want["anycast"]},
-            KEY_SSM_RANGE: [] if want[KEY_SSM_RANGE] else have[KEY_SSM_RANGE],
+            KEY_SSM_RANGE: remaining_ssm,
         }
         for key in (KEY_REGISTER_RATE_LIMIT,) + FLAGS:
             remaining[key] = None if want[key] is not None else have[key]

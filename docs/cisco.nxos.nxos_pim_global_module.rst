@@ -371,7 +371,7 @@ Notes
    - Unsupported for Cisco MDS.
    - The feature ``pim`` must be enabled, for example with ``cisco.nxos.nxos_feature``.
    - The configuration of the PIM interfaces (``ip pim sparse-mode``) and of the VRFs is not managed.
-   - NX-OS replaces the default SSM range ``232.0.0.0/8`` when another range is configured. Add ``232.0.0.0/8`` to *ssm_range* to keep it. The default is not displayed in the running configuration and is not returned by the module.
+   - NX-OS replaces the default SSM range ``232.0.0.0/8`` when another range is configured (add it to *ssm_range* to keep it; the default is hidden). Because NX-OS resets the entire SSM line on any ``no`` command, *deleted* with any configured range in *ssm_range* resets the whole line.
    - A static RP without *group_list*, *prefix_list* and *route_map* is stored by NX-OS with the group list ``224.0.0.0/4``, which the module returns and expects in *replaced* and *overridden*.
    - A static RP line with a keyword other than ``group-list``, ``prefix-list``, ``route-map`` and ``bidir`` is not managed. *gathered* and *parsed* do not return it, and *replaced*, *overridden* and *deleted* preserve it.
    - ``cisco.nxos.nxos_pim`` and ``cisco.nxos.nxos_pim_rp_address`` manage a part of the same configuration. Prefer this module for declarative management, including *replaced*, *overridden* and *gathered*. Do not manage the same settings with both in one play.

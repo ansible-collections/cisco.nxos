@@ -111,7 +111,11 @@ class PimGlobalTemplate(NetworkTemplate):
                       "{{ ' bidir' if bidir|d(False) else '' }}",
             "result": {
                 "rp_addresses": {
-                    "{{ rp_address ~ '_' ~ (group_list|d(prefix_list|d(route_map|d('')))) }}": {
+                    "{{ rp_address ~ '_' ~ ("
+                    "('group_list_' ~ group_list) if group_list is defined else "
+                    "('prefix_list_' ~ prefix_list) if prefix_list is defined else "
+                    "('route_map_' ~ route_map) if route_map is defined else ''"
+                    ") }}": {
                         "rp_address": "{{ rp_address }}",
                         "group_list": "{{ group_list }}",
                         "prefix_list": "{{ prefix_list }}",
