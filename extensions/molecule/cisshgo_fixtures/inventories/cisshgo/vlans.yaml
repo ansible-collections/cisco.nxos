@@ -23,3 +23,13 @@ devices:
     count: 1
   - scenario: nxos-vlans-nve-overlay-duplicate
     count: 1
+  - scenario: nxos-vlans-flow-gathered
+    count: 1
+  - scenario: nxos-vlans-flow-merged
+    count: 1
+  - scenario: nxos-vlans-flow-replaced
+    count: 1
+  - scenario: nxos-vlans-flow-overridden
+    count: 1
+  - scenario: nxos-vlans-flow-deleted
+    count: 1

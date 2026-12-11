@@ -10,6 +10,7 @@ It is in this file the configuration is collected from the device
 for a given resource, parsed, and the facts tree is populated
 based on the configuration.
 """
+
 from __future__ import absolute_import, division, print_function
 
 
@@ -91,19 +92,28 @@ class VlansFacts(object):
                 connection,
                 "show running-config | include nve-overlay",
             )
+            flow_monitor_output = run_cfg_output
         else:
             running_config = data.split("\n\n")
             structured, run_cfg_output = running_config[0], running_config[1]
             # The 'system vlan nve-overlay id' lines cannot be mistaken for anything else,
             # so the whole input is scanned instead of relying on the position of a block.
             nve_overlay_output = data
+            flow_monitor_output = data
 
         # Create a single dictionary from all data sources
+        # The flow monitors are lines of the `vlan configuration` blocks, which are part of the
+        # output of the `vlan` section, the whole input is searched when it was given.
         data = self.normalize_table_data(structured, run_cfg_output)
         nve_overlay_vlans = self.parse_nve_overlay_vlans(nve_overlay_output)
+        flow_monitors = self.parse_flow_monitors(
+            flow_monitor_output,
+            [int(vlan["vlan_id"]) for vlan in data],
+        )
 
         for vlan in data:
             vlan["nve_overlay"] = int(vlan["vlan_id"]) in nve_overlay_vlans
+            vlan["flow_monitors"] = flow_monitors.get(int(vlan["vlan_id"]))
             obj = self.render_config(self.generated_spec, vlan)
             if obj:
                 objs.append(obj)
@@ -153,6 +163,9 @@ class VlansFacts(object):
         # nve_overlay: only reported when set
         obj["nve_overlay"] = True if vlan.get("nve_overlay") else None
 
+        # flow_monitors: only reported when there are any
+        obj["flow_monitors"] = vlan.get("flow_monitors") or None
+
         return utils.remove_empties(obj)
 
     @staticmethod
@@ -199,6 +212,73 @@ class VlansFacts(object):
                 ),
             )
         return vlans
+
+    def parse_flow_monitors(self, run_cfg_output, vlan_ids):
+        """Return {vlan id: [{"monitor", "protocol"}]} from the `vlan configuration` blocks.
+        The device groups the vlans that have the same configuration in one header, such as
+        `vlan configuration 3900,3905-3907`. Lines that are not input monitors, and blocks
+        of vlans that do not exist, are not reported (the latter with a warning).
+        """
+        monitors = self._collect_flow_monitors(run_cfg_output)
+        existing = set(vlan_ids)
+        orphans = sorted(set(monitors) - existing)
+        if orphans:
+            self._warn_orphan_flow_monitors(orphans)
+        return dict((vlan_id, monitors[vlan_id]) for vlan_id in monitors if vlan_id in existing)
+
+    def _collect_flow_monitors(self, run_cfg_output):
+        monitors = {}
+        current = []
+        for line in (run_cfg_output or "").splitlines():
+            if line and not line[0].isspace():
+                match = re.match(r"^vlan configuration (?P<ids>[\d,\-]+)\s*$", line)
+                current = self._vlan_ids(match.group("ids")) if match else []
+                continue
+            entry = self._parse_flow_monitor_line(line)
+            if not (entry and current):
+                continue
+            self._record_flow_entry(monitors, current, entry)
+        return monitors
+
+    @staticmethod
+    def _parse_flow_monitor_line(line):
+        match = re.match(r"^\s+(?P<proto>ip|ipv6) flow monitor (?P<name>\S+) input\s*$", line)
+        if not match:
+            return None
+        return {
+            "monitor": match.group("name"),
+            "protocol": "ipv6" if match.group("proto") == "ipv6" else "ipv4",
+        }
+
+    @staticmethod
+    def _record_flow_entry(monitors, vlan_ids, entry):
+        for vlan_id in vlan_ids:
+            entries = monitors.setdefault(vlan_id, [])
+            if entry not in entries:
+                entries.append(entry)
+
+    def _warn_orphan_flow_monitors(self, orphans):
+        warned = getattr(self._module, "_nxos_vlans_orphan_flow_warned", None)
+        if warned is None:
+            warned = set()
+            setattr(self._module, "_nxos_vlans_orphan_flow_warned", warned)
+        new_orphans = [vlan_id for vlan_id in orphans if vlan_id not in warned]
+        if not new_orphans:
+            return
+        warned.update(new_orphans)
+        self._module.warn(
+            "The flow monitors of the `vlan configuration` of vlans that do not exist are ignored: "
+            "{0}".format(", ".join(str(vlan_id) for vlan_id in new_orphans)),
+        )
+
+    def _vlan_ids(self, text):
+        """The vlan ids of a list such as 3900,3905-3907, what cannot be read is ignored."""
+        ids = []
+        for item in text.split(","):
+            vlan_range = self._vlan_range(item)
+            if vlan_range:
+                ids.extend(range(vlan_range[0], vlan_range[1] + 1))
+        return ids
 
     def normalize_table_data(self, structured, run_cfg_output):
         """Normalize structured output and raw running-config output into

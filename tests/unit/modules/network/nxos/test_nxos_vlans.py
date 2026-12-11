@@ -677,3 +677,455 @@ class TestNxosVlansModule(TestNxosModule):
         show_vlan = copy.deepcopy(load_fixture("nxos_vlans", "show_vlan"))
         del show_vlan["TABLE_vlanbrief"]["ROW_vlanbrief"][0]["vlanshowbr-vlanid-utf"]
         return show_vlan
+
+    # flow monitors
+
+    FLOW_BLOCKS = (
+        "vlan configuration 3\n"
+        "  ip flow monitor MON4 input\n"
+        "  ipv6 flow monitor MON6 input\n"
+        "vlan configuration 4-5\n"
+        "  ip flow monitor MON4 input\n"
+        "vlan configuration 8\n"
+        "  ip igmp snooping static-group 224.0.208.85 interface Ethernet1/10\n"
+        "  ip flow monitor MON4 input\n"
+    )
+    FLOW_FACTS = {
+        3: [
+            dict(monitor="MON4", protocol="ipv4"),
+            dict(monitor="MON6", protocol="ipv6"),
+        ],
+        4: [dict(monitor="MON4", protocol="ipv4")],
+        5: [dict(monitor="MON4", protocol="ipv4")],
+        8: [dict(monitor="MON4", protocol="ipv4")],
+    }
+
+    def prepare_flow(self, blocks=None):
+        """The vlans of the fixtures, with `vlan configuration` blocks in the vlan section."""
+        blocks = self.FLOW_BLOCKS if blocks is None else blocks
+        self.prepare()
+        base = load_fixture("nxos_vlans", "show_running-config")
+
+        def side_effect(*args, **kwargs):
+            cmd = str(args[1])
+            if "nve-overlay" in cmd:
+                return load_fixture("nxos_vlans", "show_running-config_nve_overlay")
+            if "section ^vlan" in cmd:
+                return base.rstrip("\n") + "\n" + blocks
+            return load_fixture("nxos_vlans", "show_vlan")
+
+        self.get_device_data.side_effect = side_effect
+
+    def run_flow(self, changed, state, config=None, blocks=None, **extra):
+        self.prepare_flow(blocks)
+        args = dict(state=state, **extra)
+        if config is not None:
+            args["config"] = config
+        set_module_args(args, ignore_provider_arg)
+        with patch.object(AnsibleModule, "warn") as warn:
+            result = self.execute_module(changed=changed)
+        self.warnings = " ".join(str(call.args[0]) for call in warn.call_args_list)
+        return result
+
+    def flows_of(self, result, key="gathered"):
+        return dict(
+            (vlan["vlan_id"], vlan["flow_monitors"])
+            for vlan in result[key]
+            if "flow_monitors" in vlan
+        )
+
+    def test_flow_monitors_gathered(self):
+        result = self.run_flow(False, "gathered")
+        self.assertEqual(self.flows_of(result), self.FLOW_FACTS)
+        self.assertEqual(self.warnings, "")
+
+    def test_flow_monitors_gathered_with_crlf_and_trailing_spaces(self):
+        blocks = self.FLOW_BLOCKS.replace("\n", "  \r\n")
+        result = self.run_flow(False, "gathered", blocks=blocks)
+        self.assertEqual(self.flows_of(result), self.FLOW_FACTS)
+
+    def test_flow_monitors_parsed(self):
+        show_vlan = json.dumps(load_fixture("nxos_vlans", "show_vlan"))
+        base = load_fixture("nxos_vlans", "show_running-config")
+        text = "\n\n".join([show_vlan, base + self.FLOW_BLOCKS])
+        set_module_args(dict(running_config=text, state="parsed"), ignore_provider_arg)
+        result = self.execute_module(changed=False)
+        self.assertEqual(self.flows_of(result, "parsed"), self.FLOW_FACTS)
+
+    def test_flow_monitors_parsed_garbage_and_odd_headers(self):
+        blocks = (
+            "vlan configuration\n  ip flow monitor X input\n"
+            "vlan configuration abc\n  ip flow monitor X input\n"
+            "vlan configuration 99999999999999999999\n  ip flow monitor X input\n"
+            "vlan configuration 1-20000000,0,9-3\n  ip flow monitor X input\n"
+            "vlan configuration 3\n  ip flow monitor\n  ip flow monitor A output\n"
+            "  ip flow monitor B input extra\n  ipv6 flow monitor\n  layer2-switched flow monitor C input\n"
+            "  ip flow monitor " + "9" * 500 + " input\n"
+            "\x00\x01 vlan configuration 4\n  ip flow monitor Z input\n"
+        )
+        result = self.run_flow(False, "gathered", blocks=blocks)
+        flows = self.flows_of(result)
+        self.assertEqual(flows, {3: [dict(monitor="9" * 500, protocol="ipv4")]})
+
+    def test_flow_monitors_of_missing_vlans_are_ignored_with_a_warning(self):
+        blocks = "vlan configuration 3,3900\n  ip flow monitor MON4 input\n"
+        result = self.run_flow(False, "gathered", blocks=blocks)
+        self.assertEqual(self.flows_of(result), {3: [dict(monitor="MON4", protocol="ipv4")]})
+        self.assertIn("3900", self.warnings)
+
+    def test_flow_monitors_orphan_warning_fires_once_on_changing_run(self):
+        blocks = "vlan configuration 3,3900\n  ip flow monitor MON4 input\n"
+        self.prepare_flow(blocks)
+        set_module_args(
+            dict(
+                config=[dict(vlan_id=3, flow_monitors=[dict(monitor="MON6", protocol="ipv6")])],
+                state="merged",
+            ),
+            ignore_provider_arg,
+        )
+        with patch.object(AnsibleModule, "warn") as warn:
+            self.execute_module(changed=True)
+        orphan_warnings = [
+            str(call.args[0]) for call in warn.call_args_list if "3900" in str(call.args[0])
+        ]
+        self.assertEqual(len(orphan_warnings), 1)
+
+    def test_flow_monitors_igmp_lines_are_not_flow_monitors(self):
+        blocks = (
+            "vlan configuration 3\n  ip igmp snooping static-group 224.0.208.85 interface Ethernet1/10\n"
+            "  ip igmp snooping mrouter interface Ethernet1/11\n"
+        )
+        result = self.run_flow(False, "gathered", blocks=blocks)
+        self.assertEqual(self.flows_of(result), {})
+
+    def test_flow_monitors_merged(self):
+        cfg = [
+            dict(
+                vlan_id=3,
+                flow_monitors=[dict(monitor="MON4"), dict(monitor="MON6", protocol="ipv6")],
+            ),
+        ]
+        self.run_flow(False, "merged", cfg)
+        result = self.run_flow(
+            True,
+            "merged",
+            [dict(vlan_id=3), dict(vlan_id=1, flow_monitors=[dict(monitor="NEW")])],
+        )
+        self.assertEqual(
+            result["commands"],
+            ["vlan configuration 1", "ip flow monitor NEW input"],
+        )
+
+    def test_flow_monitors_merged_new_vlan_and_ipv6(self):
+        result = self.run_flow(
+            True,
+            "merged",
+            [dict(vlan_id=100, name="v100", flow_monitors=[dict(monitor="M6", protocol="ipv6")])],
+        )
+        self.assertEqual(
+            result["commands"],
+            ["vlan 100", "name v100", "vlan configuration 100", "ipv6 flow monitor M6 input"],
+        )
+
+    def test_flow_monitors_merged_other_monitor_replaces_it_and_keeps_the_others(self):
+        result = self.run_flow(
+            True,
+            "merged",
+            [dict(vlan_id=3, flow_monitors=[dict(monitor="OTHER")])],
+        )
+        self.assertEqual(
+            result["commands"],
+            [
+                "vlan configuration 3",
+                "no ip flow monitor MON4 input",
+                "vlan configuration 3",
+                "ip flow monitor OTHER input",
+            ],
+        )
+
+    def test_flow_monitors_replaced(self):
+        cfg = [dict(vlan_id=3, name="test-vlan3", flow_monitors=[dict(monitor="MON4")])]
+        result = self.run_flow(True, "replaced", cfg)
+        self.assertEqual(
+            result["commands"],
+            ["vlan configuration 3", "no ipv6 flow monitor MON6 input"],
+        )
+
+    def test_flow_monitors_replaced_idempotent(self):
+        cfg = [
+            dict(
+                vlan_id=3,
+                name="test-vlan3",
+                flow_monitors=[dict(monitor="MON4"), dict(monitor="MON6", protocol="ipv6")],
+            ),
+        ]
+        self.run_flow(False, "replaced", cfg)
+
+    def test_flow_monitors_replaced_without_the_option_removes_them_only(self):
+        result = self.run_flow(True, "replaced", [dict(vlan_id=3, name="test-vlan3")])
+        self.assertEqual(
+            result["commands"],
+            [
+                "vlan configuration 3",
+                "no ip flow monitor MON4 input",
+                "no ipv6 flow monitor MON6 input",
+            ],
+        )
+        for command in result["commands"]:
+            self.assertNotIn("igmp", command)
+            self.assertNotEqual(command, "no vlan configuration 3")
+
+    def test_flow_monitors_overridden_removes_them_for_the_vlans_it_deletes(self):
+        cfg = [
+            dict(vlan_id=1),
+            dict(
+                vlan_id=3,
+                name="test-vlan3",
+                flow_monitors=[dict(monitor="MON4"), dict(monitor="MON6", protocol="ipv6")],
+            ),
+        ]
+        result = self.run_flow(True, "overridden", cfg)
+        commands = result["commands"]
+        for vlan_id, line in ((4, "no ip flow monitor MON4 input"), (5, None), (8, None)):
+            self.assertIn("no vlan %d" % vlan_id, commands)
+        # the flow monitors are removed before the vlan, and the block is never removed
+        self.assertLess(commands.index("vlan configuration 4"), commands.index("no vlan 4"))
+        self.assertLess(commands.index("vlan configuration 8"), commands.index("no vlan 8"))
+        self.assertIn("no ip flow monitor MON4 input", commands)
+        self.assertFalse([c for c in commands if c.startswith("no vlan configuration")])
+        self.assertFalse([c for c in commands if "igmp" in c])
+
+    def test_flow_monitors_overridden_idempotent(self):
+        blocks = "vlan configuration 3\n  ip flow monitor MON4 input\n"
+        cfg = [
+            dict(vlan_id=1),
+            dict(vlan_id=3, name="test-vlan3", flow_monitors=[dict(monitor="MON4")]),
+            dict(vlan_id=4, enabled=True),
+            dict(vlan_id=5, name="test-changeme", mapped_vni=942, state="suspend", enabled=False),
+            dict(vlan_id=8, name="test-changeme-not", state="suspend", enabled=False),
+        ]
+        self.run_flow(False, "overridden", cfg, blocks=blocks)
+
+    def test_flow_monitors_deleted(self):
+        result = self.run_flow(True, "deleted", [dict(vlan_id=3), dict(vlan_id=4)])
+        self.assertEqual(
+            result["commands"],
+            [
+                "vlan configuration 3",
+                "no ip flow monitor MON4 input",
+                "no ipv6 flow monitor MON6 input",
+                "vlan configuration 4",
+                "no ip flow monitor MON4 input",
+                "no vlan 3",
+                "no vlan 4",
+            ],
+        )
+
+    def test_flow_monitors_deleted_all(self):
+        result = self.run_flow(True, "deleted")
+        commands = result["commands"]
+        self.assertEqual(commands.count("no ip flow monitor MON4 input"), 4)
+        self.assertEqual(commands.count("no ipv6 flow monitor MON6 input"), 1)
+        self.assertFalse([c for c in commands if c.startswith("no vlan configuration")])
+        self.assertFalse([c for c in commands if "igmp" in c])
+
+    def test_flow_monitors_deleted_idempotent_and_warns_about_a_missing_vlan(self):
+        result = self.run_flow(False, "deleted", [dict(vlan_id=3999)])
+        self.assertEqual(result["commands"], [])
+        self.assertIn("3999", self.warnings)
+
+    def test_flow_monitors_rendered(self):
+        result = self.run_flow(
+            False,
+            "rendered",
+            [
+                dict(
+                    vlan_id=10,
+                    flow_monitors=[dict(monitor="A"), dict(monitor="B", protocol="ipv6")],
+                ),
+            ],
+        )
+        self.assertEqual(
+            result["rendered"],
+            [
+                "vlan 10",
+                "vlan configuration 10",
+                "ip flow monitor A input",
+                "ipv6 flow monitor B input",
+            ],
+        )
+
+    def test_flow_monitors_command_order(self):
+        # remove the monitors, change the vlan, then add the monitors
+        result = self.run_flow(
+            True,
+            "replaced",
+            [
+                dict(
+                    vlan_id=3,
+                    name="renamed",
+                    flow_monitors=[dict(monitor="OTHER6", protocol="ipv6")],
+                ),
+            ],
+        )
+        self.assertEqual(
+            result["commands"],
+            [
+                "vlan configuration 3",
+                "no ip flow monitor MON4 input",
+                "no ipv6 flow monitor MON6 input",
+                "vlan 3",
+                "name renamed",
+                "vlan configuration 3",
+                "ipv6 flow monitor OTHER6 input",
+            ],
+        )
+
+    def test_flow_monitors_check_mode(self):
+        self.prepare_flow()
+        set_module_args(
+            dict(
+                config=[dict(vlan_id=3, flow_monitors=[dict(monitor="NEW", protocol="ipv6")])],
+                state="replaced",
+                _ansible_check_mode=True,
+            ),
+            ignore_provider_arg,
+        )
+        result = self.execute_module(changed=True)
+        self.assertIn("ipv6 flow monitor NEW input", result["commands"])
+        self.edit_config.assert_not_called()
+
+    def test_flow_monitors_negative_two_monitors_for_one_protocol(self):
+        self.prepare_flow()
+        set_module_args(
+            dict(
+                config=[dict(vlan_id=3, flow_monitors=[dict(monitor="A"), dict(monitor="B")])],
+                state="merged",
+            ),
+            ignore_provider_arg,
+        )
+        result = self.execute_module(failed=True)
+        self.assertIn("only one ipv4 flow monitor", result["msg"])
+
+    def test_flow_monitors_negative_argspec(self):
+        self.prepare_flow()
+        cases = [
+            (
+                [dict(vlan_id=3, flow_monitors=[dict(protocol="ipv4")])],
+                "missing required arguments",
+            ),
+            (
+                [dict(vlan_id=3, flow_monitors=[dict(monitor="A", protocol="ipx")])],
+                "value of protocol must be one of",
+            ),
+            (
+                [dict(vlan_id=3, flow_monitors=[dict(monitor="A", bogus=1)])],
+                "Unsupported parameters",
+            ),
+            ([dict(vlan_id=3, flow_monitors="A")], "dictionary requested"),
+        ]
+        for cfg, text in cases:
+            set_module_args(dict(config=cfg, state="merged"), ignore_provider_arg)
+            result = self.execute_module(failed=True)
+            self.assertIn(text, result["msg"])
+
+    def test_flow_monitors_negative_empty_config(self):
+        self.prepare_flow()
+        for state in ("merged", "replaced", "overridden", "rendered"):
+            set_module_args(dict(config=[], state=state), ignore_provider_arg)
+            self.execute_module(failed=True)
+
+    def test_flow_monitors_duplicate_identical_entries_are_rejected(self):
+        self.prepare_flow()
+        for state in ("merged", "replaced", "overridden", "deleted", "rendered"):
+            set_module_args(
+                dict(
+                    config=[
+                        dict(
+                            vlan_id=3,
+                            flow_monitors=[dict(monitor="MON4"), dict(monitor="MON4")],
+                        ),
+                    ],
+                    state=state,
+                ),
+                ignore_provider_arg,
+            )
+            result = self.execute_module(failed=True)
+            self.assertIn("duplicate ipv4 flow monitor 'MON4'", result["msg"])
+
+    def test_flow_monitors_negative_line_breaks_in_monitor(self):
+        self.prepare_flow()
+        for bad_monitor in ("MON4\nno vlan 1", "MON4\rno vlan 1", "MON4\r\n", "MON4\n"):
+            for state in ("merged", "replaced", "overridden", "deleted", "rendered"):
+                set_module_args(
+                    dict(
+                        config=[
+                            dict(
+                                vlan_id=3,
+                                flow_monitors=[dict(monitor=bad_monitor)],
+                            ),
+                        ],
+                        state=state,
+                    ),
+                    ignore_provider_arg,
+                )
+                result = self.execute_module(failed=True)
+                self.assertIn("flow_monitors[].monitor must not contain line breaks", result["msg"])
+
+    def test_flow_monitors_negative_empty_or_whitespace_monitor(self):
+        self.prepare_flow()
+        for bad_monitor in ("", "   "):
+            set_module_args(
+                dict(
+                    config=[dict(vlan_id=3, flow_monitors=[dict(monitor=bad_monitor)])],
+                    state="merged",
+                ),
+                ignore_provider_arg,
+            )
+            result = self.execute_module(failed=True)
+            self.assertIn("flow_monitors[].monitor must not be empty", result["msg"])
+
+    def test_vlan_name_line_breaks_rejected(self):
+        self.prepare_flow()
+        for bad_name in ("vlan3\nno vlan 1", "vlan3\rno vlan 1", "vlan3\n"):
+            for state in ("merged", "replaced", "overridden", "deleted", "rendered"):
+                set_module_args(
+                    dict(
+                        config=[dict(vlan_id=3, name=bad_name)],
+                        state=state,
+                    ),
+                    ignore_provider_arg,
+                )
+                result = self.execute_module(failed=True)
+                self.assertIn("name must not contain line breaks", result["msg"])
+
+    def test_flow_monitors_duplicate_vlan_id_in_deleted(self):
+        self.prepare_flow()
+        set_module_args(
+            dict(
+                config=[dict(vlan_id=3), dict(vlan_id=3)],
+                state="deleted",
+            ),
+            ignore_provider_arg,
+        )
+        result = self.execute_module(failed=True)
+        self.assertIn("vlan_id 3 is listed more than once", result["msg"])
+
+    def test_flow_monitors_coexist_with_igmp_lines_in_the_block(self):
+        # vlan 8 has an igmp line and a flow monitor in the same block
+        result = self.run_flow(
+            True,
+            "replaced",
+            [dict(vlan_id=8, name="test-changeme-not", state="suspend", enabled=False)],
+        )
+        self.assertEqual(
+            result["commands"],
+            ["vlan configuration 8", "no ip flow monitor MON4 input"],
+        )
+
+    def test_flow_monitors_do_not_break_the_other_options(self):
+        # the vlans of the fixtures still have their own settings
+        result = self.run_flow(False, "gathered")
+        vlan5 = [v for v in result["gathered"] if v["vlan_id"] == 5][0]
+        self.assertEqual(vlan5["mapped_vni"], 942)
+        self.assertEqual(vlan5["state"], "suspend")

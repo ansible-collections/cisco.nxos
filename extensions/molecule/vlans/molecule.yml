@@ -12,6 +12,11 @@ platforms:
   - name: cisshgo-vlans-nve-overlay-overridden
   - name: cisshgo-vlans-nve-overlay-deleted
   - name: cisshgo-vlans-nve-overlay-duplicate
+  - name: cisshgo-vlans-flow-gathered
+  - name: cisshgo-vlans-flow-merged
+  - name: cisshgo-vlans-flow-replaced
+  - name: cisshgo-vlans-flow-overridden
+  - name: cisshgo-vlans-flow-deleted
 provisioner:
   name: ansible
   inventory:
