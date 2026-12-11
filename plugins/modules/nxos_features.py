@@ -46,7 +46,7 @@ options:
     suboptions:
       name:
         description:
-          - The name of the feature as written in the C(feature) command, for example C(bgp),
+          - Unique feature name as written in the C(feature) command, for example C(bgp),
             C(interface-vlan), C(nv overlay) or C(tacacs+).
         type: str
         required: true

@@ -198,15 +198,76 @@ class TestNxosFeaturesModule(TestNxosModule):
     def test_nxos_features_conflicting_duplicate(self):
         """Test that a feature given twice with different values fails."""
 
-        set_module_args(
+        result = self._fails(
             {
                 "config": [{"name": "bgp", "enabled": True}, {"name": "bgp", "enabled": False}],
                 "state": "merged",
             },
         )
-        self.get_config.return_value = ""
-        result = self.execute_module(failed=True)
-        self.assertIn("both enabled true and false", result["msg"])
+        self.assertIn("Duplicate feature name 'bgp'", result["msg"])
+
+    def test_nxos_features_duplicate_name_rejected(self):
+        """Test that duplicate feature names (including after stripping) fail across states."""
+
+        for state in ("merged", "replaced", "overridden", "deleted", "rendered"):
+            for config in (
+                [{"name": "bgp", "enabled": True}, {"name": "bgp", "enabled": True}],
+                [{"name": "bgp", "enabled": True}, {"name": " bgp ", "enabled": True}],
+            ):
+                with self.subTest(state=state, config=config):
+                    result = self._fails({"config": config, "state": state})
+                    self.assertIn("Duplicate feature name 'bgp'", result["msg"])
+
+    def test_nxos_features_name_line_breaks_rejected(self):
+        """Test that CR/LF in feature names are rejected before stripping across all config states."""
+
+        bad_names = (
+            "bgp\ninterface Ethernet1/1",
+            "bgp\r\nno feature ssh",
+            "bgp\n",
+            "bgp\r",
+            "\nbgp",
+        )
+        for state in ("merged", "replaced", "overridden", "deleted", "rendered"):
+            for bad_name in bad_names:
+                with self.subTest(state=state, name=bad_name):
+                    result = self._fails(
+                        {"config": [{"name": bad_name, "enabled": True}], "state": state},
+                    )
+                    self.assertIn("config[].name", result["msg"])
+                    self.assertIn("line breaks", result["msg"])
+
+    def test_nxos_features_empty_name_rejected(self):
+        """Test that empty or whitespace-only feature names are rejected."""
+
+        for bad_name in ("", "   ", "\t"):
+            with self.subTest(name=bad_name):
+                result = self._fails(
+                    {"config": [{"name": bad_name, "enabled": True}], "state": "merged"},
+                )
+                self.assertIn("config[].name", result["msg"])
+                self.assertIn("empty", result["msg"])
+
+    def test_nxos_features_gathered_none_data(self):
+        """Test state gathered handles None returned from device connection cleanly."""
+
+        result = self._run({"state": "gathered"}, have=None, changed=False, plain="")
+        self.assertEqual(result["gathered"], [])
+
+    def test_nxos_features_overridden_none_plain_config(self):
+        """Test state overridden handles None from plain running config cleanly."""
+
+        result = self._run(
+            {"config": [{"name": "lacp", "enabled": True}], "state": "overridden"},
+            have=RUNNING,
+            plain=None,
+        )
+        self.assertIn("feature lacp", result["commands"])
+        self.get_plain.return_value = None
+        self.get_config.return_value = RUNNING
+        set_module_args({"config": [{"name": "lacp", "enabled": True}], "state": "overridden"})
+        result = self.execute_module(changed=True)
+        self.assertEqual(result["commands"], ["feature lacp"])
 
     # errors and empty configuration
 

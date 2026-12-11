@@ -60,7 +60,7 @@ class FeaturesFacts(object):
         if not data:
             data = self.get_features_data(connection)
 
-        features_parser = FeaturesTemplate(lines=data.splitlines(), module=self._module)
+        features_parser = FeaturesTemplate(lines=(data or "").splitlines(), module=self._module)
         obj = features_parser.parse()
 
         obj = sorted(obj.values(), key=lambda k: k["name"])

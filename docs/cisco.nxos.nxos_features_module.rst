@@ -84,7 +84,7 @@ Parameters
                 <td>
                 </td>
                 <td>
-                        <div>The name of the feature as written in the <code>feature</code> command, for example <code>bgp</code>, <code>interface-vlan</code>, <code>nv overlay</code> or <code>tacacs+</code>.</div>
+                        <div>Unique feature name as written in the <code>feature</code> command, for example <code>bgp</code>, <code>interface-vlan</code>, <code>nv overlay</code> or <code>tacacs+</code>.</div>
                 </td>
             </tr>
 

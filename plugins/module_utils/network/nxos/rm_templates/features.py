@@ -34,7 +34,7 @@ class FeaturesTemplate(NetworkTemplate):
             "name": "feature",
             "getval": re.compile(
                 r"""
-                ^(?P<negate>no\s)?feature\s(?P<name>\S.*?)
+                ^(?P<negate>no\s)?feature\s(?P<name>\S+(?:\s+\S+)*)
                 \s*$""", re.VERBOSE,
             ),
             "setval": "feature {{ name }}",
