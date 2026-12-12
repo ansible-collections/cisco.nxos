@@ -148,6 +148,7 @@ class Interfaces(ResourceModule):
         """Generate configuration commands to send based on
         want, have and desired state.
         """
+        self._validate_want(self.want)
         wantd = {entry["name"]: entry for entry in self.want}
         haved = {entry["name"]: entry for entry in self.have}
 
@@ -165,15 +166,56 @@ class Interfaces(ResourceModule):
 
         # remove superfluous config for overridden and deleted
         if self.state in ["overridden", "deleted"]:
-            for k, have in haved.items():
-                if k not in wantd:
-                    self._compare(want={}, have=have)
+            self._remove_unlisted(wantd, haved)
 
         if self.state == "purged":
             self.purge(wantd, haved)
         else:
             for k, want in wantd.items():
                 self._compare(want=want, have=haved.pop(k, {}))
+
+    def _validate_want(self, want):
+        """Reject empty names, line breaks, and duplicate normalized interface names in desired config."""
+        seen = set()
+        for idx, entry in enumerate(want or []):
+            name = entry.get("name") or ""
+            if "\r" in name or "\n" in name:
+                self._module.fail_json(
+                    msg="config[%d].name must not contain line breaks." % idx,
+                )
+            if not name.strip():
+                self._module.fail_json(
+                    msg="config[%d].name must not be empty." % idx,
+                )
+            norm_name = normalize_interface(name)
+            if norm_name in seen:
+                self._module.fail_json(
+                    msg="Duplicate interface '%s' in config." % norm_name,
+                )
+            seen.add(norm_name)
+
+    def _remove_unlisted(self, wantd, haved):
+        """Reset or remove interfaces present on the device that are not in wantd."""
+        logical = []
+        for k, have in haved.items():
+            if k in wantd:
+                continue
+            if self.state == "overridden" and self._is_logical(k):
+                logical.append(have)
+            else:
+                self._compare(want={}, have=have)
+        # With overridden a logical interface that is not in the configuration is removed,
+        # subinterfaces first, so that a parent is never removed while it still has one.
+        for have in sorted(logical, key=lambda item: "." not in item["name"]):
+            self.commands.append(self._tmplt.render(have, "name", True))
+
+    @staticmethod
+    def _is_logical(name):
+        """Whether the interface is a logical construct that can be removed with 'no interface':
+        loopbacks, SVIs, port-channels, tunnels and subinterfaces.
+        """
+        lowered = name.lower()
+        return "." in lowered or lowered.startswith(("loopback", "vlan", "port-channel", "tunnel"))
 
     @staticmethod
     def _is_up_by_default(name):
