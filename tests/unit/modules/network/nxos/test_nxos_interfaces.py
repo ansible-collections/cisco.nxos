@@ -2204,9 +2204,9 @@ class TestNxosInterfacesModule(TestNxosModule):
             ["interface loopback0", "description NEW-RID"],
         )
 
-    def test_overridden_matches_tunnel_and_mgmt_case_and_abbreviations(self):
-        # Tunnel1 / Tu1 and MGMT0 / mgmt0 must match tunnel1 and mgmt0 in gathered facts.
-        for tunnel_name, mgmt_name in (("Tunnel1", "MGMT0"), ("Tu1", "Mgmt0")):
+    def test_overridden_matches_tunnel_and_mgmt_case_variants(self):
+        # Tunnel1 and MGMT0/Mgmt0 must match tunnel1 and mgmt0 in gathered facts.
+        for tunnel_name, mgmt_name in (("Tunnel1", "MGMT0"), ("TUNNEL1", "Mgmt0")):
             with self.subTest(tunnel_name=tunnel_name, mgmt_name=mgmt_name):
                 config = [
                     dict(name=mgmt_name, description="MGMT"),
@@ -2224,10 +2224,50 @@ class TestNxosInterfacesModule(TestNxosModule):
                 self._logical_playbook(config)
                 self.execute_module(changed=False, commands=[])
 
+    def test_overridden_keeps_tunnel_and_tunnel_te_distinct(self):
+        # tunnel1 and tunnel-te1 are distinct NX-OS interfaces and must not collide.
+        self._logical_playbook(
+            [
+                dict(name="mgmt0", description="MGMT"),
+                dict(name="Ethernet1/17", enabled=True),
+                dict(name="nve1", enabled=True),
+                dict(name="Vlan1"),
+                dict(name="Vlan10", enabled=True),
+                dict(name="Ethernet1/31.210"),
+                dict(name="port-channel10", mode="layer2"),
+                dict(name="port-channel10.5"),
+                dict(name="loopback0", description="RID"),
+                dict(name="loopback1"),
+                dict(name="Tunnel1"),
+                dict(name="tunnel-te1"),
+            ],
+        )
+        self.execute_show_command.return_value = self.LOGICAL + "interface tunnel-te1\n"
+        self.execute_module(changed=False, commands=[])
+
+        # Leaving tunnel-te1 unlisted removes only tunnel-te1 while keeping tunnel1.
+        self._logical_playbook(
+            [
+                dict(name="mgmt0", description="MGMT"),
+                dict(name="Ethernet1/17", enabled=True),
+                dict(name="nve1", enabled=True),
+                dict(name="Vlan1"),
+                dict(name="Vlan10", enabled=True),
+                dict(name="Ethernet1/31.210"),
+                dict(name="port-channel10", mode="layer2"),
+                dict(name="port-channel10.5"),
+                dict(name="loopback0", description="RID"),
+                dict(name="loopback1"),
+                dict(name="Tunnel1"),
+            ],
+        )
+        self.execute_show_command.return_value = self.LOGICAL + "interface tunnel-te1\n"
+        result = self.execute_module(changed=True)
+        self.assertEqual(result["commands"], ["no interface tunnel-te1"])
+
     def test_interface_rejects_duplicate_tunnel_and_mgmt_names(self):
         for pair in (
             ("Tunnel1", "tunnel1"),
-            ("Tu1", "tunnel1"),
             ("MGMT0", "mgmt0"),
         ):
             with self.subTest(pair=pair):
