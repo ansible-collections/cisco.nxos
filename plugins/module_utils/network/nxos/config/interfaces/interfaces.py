@@ -149,11 +149,8 @@ class Interfaces(ResourceModule):
         want, have and desired state.
         """
         self._validate_want(self.want)
-        wantd = {entry["name"]: entry for entry in self.want}
-        haved = {entry["name"]: entry for entry in self.have}
-
-        for each in wantd, haved:
-            self.normalize_interface_names(each)
+        wantd = self._indexed_by_normalized_name(self.want)
+        haved = self._indexed_by_normalized_name(self.have)
 
         # if state is merged, merge want onto have and then compare
         if self.state == "merged":
@@ -173,6 +170,16 @@ class Interfaces(ResourceModule):
         else:
             for k, want in wantd.items():
                 self._compare(want=want, have=haved.pop(k, {}))
+
+    @staticmethod
+    def _indexed_by_normalized_name(entries):
+        """Normalize each interface name and index entries by the normalized name."""
+        indexed = {}
+        for entry in entries or []:
+            normalized = normalize_interface(entry["name"])
+            entry["name"] = normalized
+            indexed[normalized] = entry
+        return indexed
 
     def _validate_want(self, want):
         """Reject empty names, line breaks, and duplicate normalized interface names in desired config."""

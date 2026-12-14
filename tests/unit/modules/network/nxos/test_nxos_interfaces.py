@@ -2156,6 +2156,54 @@ class TestNxosInterfacesModule(TestNxosModule):
         self._logical_playbook(config)
         self.execute_module(changed=False, commands=[])
 
+    def test_overridden_matches_abbreviated_logical_interface_names(self):
+        # Abbreviated names in config must match the full names returned by facts so listed
+        # logical interfaces are preserved instead of deleted and recreated.
+        config = [
+            dict(name="mgmt0", description="MGMT"),
+            dict(name="Eth1/17", enabled=True),
+            dict(name="nve1", enabled=True),
+            dict(name="Lo0", description="RID"),
+            dict(name="Vl10", enabled=True),
+            dict(name="Po10", mode="layer2"),
+            dict(name="Po10.5"),
+            dict(name="Eth1/31.210"),
+        ]
+        self._logical_playbook(config)
+        result = self.execute_module(changed=True)
+        # Only truly unlisted logical interfaces (Vlan1, loopback1, tunnel1) are removed;
+        # none of the abbreviated listed interfaces are deleted or recreated.
+        self.assertEqual(
+            result["commands"],
+            [
+                "no interface Vlan1",
+                "no interface loopback1",
+                "no interface tunnel1",
+            ],
+        )
+
+    def test_overridden_abbreviated_loopback_description_update_does_not_delete(self):
+        # Updating an attribute on Lo0 must modify loopback0 in place without 'no interface loopback0'.
+        config = [
+            dict(name="mgmt0", description="MGMT"),
+            dict(name="Eth1/17", enabled=True),
+            dict(name="nve1", enabled=True),
+            dict(name="Lo0", description="NEW-RID"),
+            dict(name="Lo1"),
+            dict(name="Vl1"),
+            dict(name="Vl10", enabled=True),
+            dict(name="Po10", mode="layer2"),
+            dict(name="Po10.5"),
+            dict(name="Eth1/31.210"),
+            dict(name="tunnel1"),
+        ]
+        self._logical_playbook(config)
+        result = self.execute_module(changed=True)
+        self.assertEqual(
+            result["commands"],
+            ["interface loopback0", "description NEW-RID"],
+        )
+
     def test_interface_name_rejects_line_breaks(self):
         for state in ("merged", "replaced", "overridden", "deleted", "purged", "rendered"):
             for bad_name in ("Ethernet1/1\nshutdown", "loopback0\r\n", "Vlan10\n"):
