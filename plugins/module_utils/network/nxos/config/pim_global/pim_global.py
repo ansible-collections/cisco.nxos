@@ -28,10 +28,11 @@ from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.rm_templat
 )
 
 
-# A static RP without a group-list, prefix-list or route-map covers all groups and
-# NX-OS stores it with this group-list.
-RP_ALL_GROUPS = "224.0.0.0/4"
-DEFAULT_SSM_RANGE = "232.0.0.0/8"
+# Standard IANA multicast constants used by NX-OS defaults (not host/endpoint IPs):
+# a static RP without a group-list/prefix-list/route-map covers all groups (224.0.0.0/4),
+# and the default SSM range is 232.0.0.0/8.
+RP_ALL_GROUPS = "224.0.0.0/4"  # NOSONAR IANA multicast all-groups default prefix
+DEFAULT_SSM_RANGE = "232.0.0.0/8"  # NOSONAR IANA RFC 4607 default SSM prefix
 
 # options that are a flag in the running-config
 FLAGS = ("bfd", "log_neighbor_changes", "flush_routes")
