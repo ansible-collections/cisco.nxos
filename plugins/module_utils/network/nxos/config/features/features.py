@@ -47,8 +47,72 @@ class Features(ResourceModule):
 
         if self.state not in ["parsed", "gathered"]:
             self.generate_commands()
-            self.run_commands()
+            self._apply_commands()
         return self.result
+
+    def _apply_commands(self):
+        """Send commands to the device and report any partial changes if an error occurs."""
+        try:
+            self.run_commands()
+        except Exception as exc:  # pylint: disable=broad-except
+            self._fail_with_device_state(exc)
+
+    def _fail_with_device_state(self, exc):
+        """Re-gather feature facts after a failure and report what actually changed."""
+        err = self._format_error(exc)
+        try:
+            after = self.get_facts(self._empty_fact_val)
+        except Exception:  # pylint: disable=broad-except
+            self._module.fail_json(
+                msg="Failed to apply feature configuration: {0}. "
+                "Unable to re-gather device state; earlier commands may have been applied.".format(
+                    err,
+                ),
+                changed=False,
+                commands=self.commands,
+                before=self.before,
+            )
+            return
+
+        applied = self._applied_commands(after)
+        changed = bool(applied) or after != self.before
+        msg = "Failed to apply feature configuration: {0}".format(err)
+        if applied:
+            msg = "{0}. Partial changes were applied on the device: {1}".format(
+                msg,
+                ", ".join(applied),
+            )
+        self._module.fail_json(
+            msg=msg,
+            changed=changed,
+            commands=applied,
+            before=self.before,
+            after=after,
+        )
+
+    def _applied_commands(self, after):
+        """Return the subset of planned commands whose effect is now present on the device."""
+        before_map = self._normalize(self.before, strict=False)
+        after_map = self._normalize(after, strict=False)
+        applied = []
+        for cmd in self.commands:
+            if cmd.startswith("no feature "):
+                name = cmd.replace("no feature ", "", 1)
+                if before_map.get(name) is True and after_map.get(name) is not True:
+                    applied.append(cmd)
+            elif cmd.startswith("feature "):
+                name = cmd.replace("feature ", "", 1)
+                if before_map.get(name) is not True and after_map.get(name) is True:
+                    applied.append(cmd)
+        return applied
+
+    @staticmethod
+    def _format_error(exc):
+        """Strip terminal escapes from a device error."""
+        text = str(exc)
+        if text[:2] in ("b'", 'b"') and text[-1] == text[1]:
+            text = text[2:-1]
+        return " ".join(text.replace("\\r", "").replace("\\n", " ").split())
 
     def get_plain_features(self):
         """

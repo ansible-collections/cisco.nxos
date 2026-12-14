@@ -690,3 +690,58 @@ class TestNxosFeaturesModule(TestNxosModule):
         set_module_args({"running_config": crlf, "state": "parsed"})
         result = self.execute_module(changed=False)
         self.assertEqual(result["parsed"], RUNNING_CONFIG)
+
+    def test_nxos_features_partial_failure_reports_changed_and_applied_commands(self):
+        """Test that failing mid-list reports changed=True, applied commands, and after state."""
+
+        conn = self.get_resource_connection_facts.return_value
+        conn.edit_config.side_effect = Exception("b'feature badfeat\\r\\n% Invalid command'")
+        self.get_config.side_effect = [
+            "",
+            "feature bash-shell\nfeature scp-server\n",
+        ]
+        self.get_plain.return_value = ""
+        set_module_args(
+            {
+                "config": [
+                    {"name": "bash-shell"},
+                    {"name": "scp-server"},
+                    {"name": "badfeat"},
+                ],
+                "state": "merged",
+            },
+        )
+        result = self.execute_module(failed=True)
+        self.assertTrue(result["changed"])
+        self.assertEqual(result["commands"], ["feature bash-shell", "feature scp-server"])
+        self.assertEqual(result["before"], [])
+        self.assertEqual(
+            result["after"],
+            [
+                {"name": "bash-shell", "enabled": True},
+                {"name": "scp-server", "enabled": True},
+            ],
+        )
+        self.assertIn("feature badfeat", result["msg"])
+        self.assertIn("Partial changes were applied", result["msg"])
+
+    def test_nxos_features_first_command_failure_reports_changed_false(self):
+        """Test that failing on the very first command reports changed=False and empty commands."""
+
+        conn = self.get_resource_connection_facts.return_value
+        conn.edit_config.side_effect = Exception("b'feature badfeat\\r\\n% Invalid command'")
+        self.get_config.return_value = ""
+        self.get_plain.return_value = ""
+        set_module_args(
+            {
+                "config": [{"name": "badfeat"}, {"name": "bash-shell"}],
+                "state": "merged",
+            },
+        )
+        result = self.execute_module(failed=True)
+        self.assertFalse(result["changed"])
+        self.assertEqual(result["commands"], [])
+        self.assertEqual(result["before"], [])
+        self.assertEqual(result["after"], [])
+        self.assertIn("feature badfeat", result["msg"])
+        self.assertNotIn("Partial changes were applied", result["msg"])

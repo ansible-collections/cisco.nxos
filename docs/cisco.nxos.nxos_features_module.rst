@@ -129,7 +129,7 @@ Parameters
                         <div>The state the configuration should be left in.</div>
                         <div>With <em>merged</em> and <em>replaced</em> the features of <em>config</em> are enabled or disabled. Other features are not touched.</div>
                         <div>With <em>overridden</em> the features of <em>config</em> are enabled or disabled and every other feature that has a <code>feature</code> line in the plain running configuration is disabled. This removes the configuration that depends on those features. The features that are enabled by default, for example <code>ssh</code>, are left alone unless they are listed in <em>config</em>.</div>
-                        <div>With <em>deleted</em> the features listed in <em>config</em> are disabled, the value of <em>enabled</em> is ignored. Without <em>config</em> <b>every feature that has a <code>feature</b> line in the plain running configuration is disabled</code>, also those that give access to the device, for example <code>tacacs+</code>. The features that are enabled by default are left alone.</div>
+                        <div>With <em>deleted</em> the features listed in <em>config</em> are disabled, the value of <em>enabled</em> is ignored. Without <em>config</em> or with an explicit empty list (<code>config=[]</code>), <b>every feature that has a <code>feature</b> line in the plain running configuration is disabled</code>, including access features such as <code>tacacs+</code> or <code>nxapi</code>. Features that are enabled by default are left alone. Use check mode first before running a bulk delete.</div>
                         <div>With <em>rendered</em> the commands for <em>config</em> are returned and nothing is sent to the device.</div>
                         <div>With <em>gathered</em> the features are read from the device and returned in <em>gathered</em>.</div>
                         <div>With <em>parsed</em> the text of <em>running_config</em> is converted to structured data.</div>
@@ -148,7 +148,8 @@ Notes
    - **Disabling a feature removes all configuration that depends on it.** Disabling ``bgp`` removes the BGP configuration. A feature that gives access to the device, for example ``ssh``, ``tacacs+`` or ``nxapi``, can lock you out. Use the check mode before *overridden* and *deleted*.
    - The names are the ones of the ``feature`` command, for example ``nv overlay`` or ``vn-segment-vlan-based``, not the ones of ``show feature``.
    - The module reads ``show running-config all``, so *gathered* returns the features that have a ``feature`` or ``no feature`` line.
-   - Features that are enabled by default, for example ``ssh``, only show in that view. *overridden* and *deleted* without *config* leave them alone, list them with *enabled* false to disable them.
+   - Features that are enabled by default, for example ``ssh``, only show in that view. *overridden* and *deleted* without *config* (or with an empty ``config`` list ``[]``) leave them alone; list them with *enabled* false to disable them.
+   - If a command fails part-way through a list of features, the module re-gathers the device state and fails with ``changed=true``, the commands already applied, and the updated ``after`` state.
    - Features are enabled in the order of *config* and disabled in the reverse order, list a feature before the features that depend on it.
    - The feature sets (``install feature-set`` and ``feature-set``) are not managed.
    - This module works with connection ``network_cli`` and ``httpapi``.

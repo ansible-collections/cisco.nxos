@@ -32,7 +32,10 @@ notes:
   - The module reads C(show running-config all), so I(gathered) returns the features that have a C(feature)
     or C(no feature) line.
   - Features that are enabled by default, for example C(ssh), only show in that view. I(overridden) and
-    I(deleted) without I(config) leave them alone, list them with I(enabled) false to disable them.
+    I(deleted) without I(config) (or with an empty C(config) list C([])) leave them alone; list them
+    with I(enabled) false to disable them.
+  - If a command fails part-way through a list of features, the module re-gathers the device state
+    and fails with C(changed=true), the commands already applied, and the updated C(after) state.
   - Features are enabled in the order of I(config) and disabled in the reverse order, list a feature before
     the features that depend on it.
   - The feature sets (C(install feature-set) and C(feature-set)) are not managed.
@@ -75,9 +78,10 @@ options:
         configuration that depends on those features. The features that are enabled by default, for example
         C(ssh), are left alone unless they are listed in I(config).
       - With I(deleted) the features listed in I(config) are disabled, the value of I(enabled) is ignored.
-        Without I(config) B(every feature that has a C(feature) line in the plain running configuration is
-        disabled), also those that give access to the device, for example C(tacacs+). The features that
-        are enabled by default are left alone.
+        Without I(config) or with an explicit empty list (C(config=[])), B(every feature that has a
+        C(feature) line in the plain running configuration is disabled), including access features such as
+        C(tacacs+) or C(nxapi). Features that are enabled by default are left alone. Use check mode first
+        before running a bulk delete.
       - With I(rendered) the commands for I(config) are returned and nothing is sent to the device.
       - With I(gathered) the features are read from the device and returned in I(gathered).
       - With I(parsed) the text of I(running_config) is converted to structured data.
