@@ -173,12 +173,12 @@ class Interfaces(ResourceModule):
 
     @staticmethod
     def _indexed_by_normalized_name(entries):
-        """Normalize each interface name and index entries by the normalized name."""
+        """Normalize each interface name and index entries case-insensitively."""
         indexed = {}
         for entry in entries or []:
             normalized = normalize_interface(entry["name"])
             entry["name"] = normalized
-            indexed[normalized] = entry
+            indexed[normalized.lower()] = entry
         return indexed
 
     def _validate_want(self, want):
@@ -195,11 +195,12 @@ class Interfaces(ResourceModule):
                     msg="config[%d].name must not be empty." % idx,
                 )
             norm_name = normalize_interface(name)
-            if norm_name in seen:
+            key = norm_name.lower()
+            if key in seen:
                 self._module.fail_json(
                     msg="Duplicate interface '%s' in config." % norm_name,
                 )
-            seen.add(norm_name)
+            seen.add(key)
 
     def _remove_unlisted(self, wantd, haved):
         """Reset or remove interfaces present on the device that are not in wantd."""

@@ -2195,7 +2195,7 @@ class TestNxosInterfacesModule(TestNxosModule):
             dict(name="Po10", mode="layer2"),
             dict(name="Po10.5"),
             dict(name="Eth1/31.210"),
-            dict(name="tunnel1"),
+            dict(name="Tunnel1"),
         ]
         self._logical_playbook(config)
         result = self.execute_module(changed=True)
@@ -2203,6 +2203,40 @@ class TestNxosInterfacesModule(TestNxosModule):
             result["commands"],
             ["interface loopback0", "description NEW-RID"],
         )
+
+    def test_overridden_matches_tunnel_and_mgmt_case_and_abbreviations(self):
+        # Tunnel1 / Tu1 and MGMT0 / mgmt0 must match tunnel1 and mgmt0 in gathered facts.
+        for tunnel_name, mgmt_name in (("Tunnel1", "MGMT0"), ("Tu1", "Mgmt0")):
+            with self.subTest(tunnel_name=tunnel_name, mgmt_name=mgmt_name):
+                config = [
+                    dict(name=mgmt_name, description="MGMT"),
+                    dict(name="Eth1/17", enabled=True),
+                    dict(name="nve1", enabled=True),
+                    dict(name="Lo0", description="RID"),
+                    dict(name="Lo1"),
+                    dict(name="Vl1"),
+                    dict(name="Vl10", enabled=True),
+                    dict(name="Po10", mode="layer2"),
+                    dict(name="Po10.5"),
+                    dict(name="Eth1/31.210"),
+                    dict(name=tunnel_name),
+                ]
+                self._logical_playbook(config)
+                self.execute_module(changed=False, commands=[])
+
+    def test_interface_rejects_duplicate_tunnel_and_mgmt_names(self):
+        for pair in (
+            ("Tunnel1", "tunnel1"),
+            ("Tu1", "tunnel1"),
+            ("MGMT0", "mgmt0"),
+        ):
+            with self.subTest(pair=pair):
+                self._logical_playbook(
+                    [dict(name=pair[0]), dict(name=pair[1])],
+                    state="overridden",
+                )
+                result = self.execute_module(failed=True)
+                self.assertIn("Duplicate interface", result["msg"])
 
     def test_interface_name_rejects_line_breaks(self):
         for state in ("merged", "replaced", "overridden", "deleted", "purged", "rendered"):

@@ -60,43 +60,38 @@ def validate_ipv6_addr(address):
     return True
 
 
+_INTERFACE_PREFIXES = (
+    ("et", "Ethernet"),
+    ("vl", "Vlan"),
+    ("lo", "loopback"),
+    ("po", "port-channel"),
+    ("nv", "nve"),
+    ("tu", "tunnel"),
+    ("mg", "mgmt"),
+    ("ma", "mgmt"),
+)
+
+
 def normalize_interface(name):
     """Return the normalized interface name"""
     if not name:
         return
 
-    def _get_number(name):
-        digits = ""
-        for char in name:
-            if char.isdigit() or char in "/.":
-                digits += char
-        return digits
-
-    if name.lower().startswith("et"):
-        if_type = "Ethernet"
-    elif name.lower().startswith("vl"):
-        if_type = "Vlan"
-    elif name.lower().startswith("lo"):
-        if_type = "loopback"
-    elif name.lower().startswith("po"):
-        if_type = "port-channel"
-    elif name.lower().startswith("nv"):
-        if_type = "nve"
-    else:
-        if_type = None
+    lowered = name.lower()
+    if_type = next(
+        (canonical for prefix, canonical in _INTERFACE_PREFIXES if lowered.startswith(prefix)),
+        None,
+    )
+    if not if_type:
+        return name
 
     number_list = name.split(" ")
     if len(number_list) == 2:
         number = number_list[-1].strip()
     else:
-        number = _get_number(name)
+        number = "".join(char for char in name if char.isdigit() or char in "/.")
 
-    if if_type:
-        proper_interface = if_type + number
-    else:
-        proper_interface = name
-
-    return proper_interface
+    return if_type + number
 
 
 def get_interface_type(interface):
