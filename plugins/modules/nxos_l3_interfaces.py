@@ -81,6 +81,16 @@ options:
       proxy_arp:
             description: Configure proxy ARP.
             type: bool
+      unnumbered:
+        description:
+        - Borrow the IPv4 address of another interface (C(ip unnumbered)), for example C(loopback0).
+        - Requires C(medium p2p) on the interface; configure I(medium) with C(cisco.nxos.nxos_interfaces).
+        - C(ip unnumbered) and C(ip address) are mutually exclusive on NX-OS. With I(state) C(replaced) or
+          C(overridden), existing IPv4 addresses are removed before setting I(unnumbered), and I(unnumbered) is
+          removed when only I(ipv4) addresses are provided.
+        - Cannot be combined with I(ipv4) for the same interface.
+        type: str
+        version_added: 14.1.0
       port_unreachable:
         description: Enable sending ICMP port-unreachable.
         type: bool
@@ -416,6 +426,45 @@ EXAMPLES = """
 #  ipv6 address 2001:db8::1/32 route-preference 70 tag 97
 #  ipv6 dhcp relay address 2001:db8::1:abcd
 
+
+# Using merged with ip unnumbered
+
+# Before state:
+# -------------
+#
+# router# show running-config | section "^interface Ethernet1/41"
+# interface Ethernet1/41
+#   medium p2p
+#   ip address 192.0.2.41/30
+
+- name: Borrow the address of loopback0 on a point-to-point routed port.
+  cisco.nxos.nxos_l3_interfaces:
+    config:
+      - name: Ethernet1/41
+        unnumbered: loopback0
+    state: merged
+
+# Task Output
+# -----------
+#
+# before:
+# - name: Ethernet1/41
+#   ipv4:
+#     - address: 192.0.2.41/30
+# commands:
+# - interface Ethernet1/41
+# - ip unnumbered loopback0
+# after:
+# - name: Ethernet1/41
+#   unnumbered: loopback0
+
+# After state:
+# ------------
+#
+# router# show running-config | section "^interface Ethernet1/41"
+# interface Ethernet1/41
+#   medium p2p
+#   ip unnumbered loopback0
 
 # Using replaced
 
