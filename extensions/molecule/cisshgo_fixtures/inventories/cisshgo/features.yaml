@@ -1,0 +1,11 @@
+devices:
+  - scenario: nxos-features-gathered
+    count: 1
+  - scenario: nxos-features-merged
+    count: 1
+  - scenario: nxos-features-replaced
+    count: 1
+  - scenario: nxos-features-overridden
+    count: 1
+  - scenario: nxos-features-deleted
+    count: 1
