@@ -288,7 +288,7 @@ class Vlans(ConfigBase):
                 )
             return {vlan_id: {} for vlan_id in targets}
         if state in ("merged", "rendered"):
-            return {vlan_id: None for vlan_id in listed}
+            return dict.fromkeys(listed)
         desired = {vlan_id: want_flows.get(vlan_id, {}) for vlan_id in listed}
         if state == "overridden":
             for vlan in have:
