@@ -403,15 +403,26 @@ class NetflowGlobal(ResourceModule):
             result[kind] = self._normalize_kind(kind, cfg.get(kind) or [], strict)
         return result
 
+    def _check_single_token(self, label, value, strict):
+        """Reject empty values, line breaks, and embedded whitespace for single-token CLI names."""
+        if not strict:
+            return
+        self._check_no_newlines(label, value, strict)
+        if not isinstance(value, str) or not value.strip():
+            self._module.fail_json(msg="{0} must not be empty".format(label))
+        if any(char.isspace() for char in value):
+            self._module.fail_json(
+                msg="{0} must be a single token without whitespace, got '{1}'".format(
+                    label,
+                    value,
+                ),
+            )
+
     def _normalize_kind(self, kind, items, strict):
         entities = {}
         for entity in items:
             name = entity.get("name") or ""
-            self._check_no_newlines("{0} name".format(SINGULAR[kind]), name, strict)
-            if strict and not name.strip():
-                self._module.fail_json(
-                    msg="{0} name must not be empty".format(SINGULAR[kind]),
-                )
+            self._check_single_token("{0} name".format(SINGULAR[kind]), name, strict)
             if strict and name in entities:
                 self._module.fail_json(
                     msg="{0} '{1}' is given more than once".format(SINGULAR[kind], name),
@@ -455,11 +466,7 @@ class NetflowGlobal(ResourceModule):
         seen = set()
         exporters = []
         for item in flat["exporters"]:
-            self._check_no_newlines("monitor '{0}' exporters".format(name), item, strict)
-            if strict and not (item or "").strip():
-                self._module.fail_json(
-                    msg="monitor '{0}' exporter name must not be empty".format(name),
-                )
+            self._check_single_token("monitor '{0}' exporter name".format(name), item, strict)
             if item in seen:
                 if strict:
                     self._module.fail_json(
@@ -477,16 +484,15 @@ class NetflowGlobal(ResourceModule):
                 resets.add(key)
         if "source" in flat:
             flat["source"] = _interface(flat["source"])
+            self._check_single_token("exporter '{0}' source".format(name), flat["source"], strict)
         destination = flat.get("destination")
         if not destination:
             return
         address = destination.get("address") or ""
         self._check_no_newlines("exporter '{0}' destination.address".format(name), address, strict)
-        self._check_no_newlines(
-            "exporter '{0}' destination.vrf".format(name),
-            destination.get("vrf"),
-            strict,
-        )
+        vrf = destination.get("vrf")
+        if vrf is not None:
+            self._check_single_token("exporter '{0}' destination.vrf".format(name), vrf, strict)
         if strict:
             try:
                 ipaddress.ip_address(address)

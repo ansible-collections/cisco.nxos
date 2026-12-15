@@ -862,3 +862,11 @@ class TestNxosNetflowInterfacesModule(TestNxosModule):
             for state in ("merged", "replaced", "deleted", "rendered"):
                 result = self._fail(config=cfg, state=state)
                 self.assertIn("must not be empty", result["msg"])
+
+    def test_nxos_netflow_interfaces_whitespace_in_monitor_is_rejected(self):
+        self.get_config.return_value = BASE
+        for bad in ("MON A", "MON\tA", " MON_V4", "MON_V4 ", "\tMON_V4"):
+            cfg = [dict(name="Ethernet1/1", flow_monitors=[dict(monitor=bad, direction="input")])]
+            for state in ("merged", "replaced", "overridden", "deleted", "rendered"):
+                result = self._fail(config=cfg, state=state)
+                self.assertIn("must be a single token without whitespace", result["msg"])

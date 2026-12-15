@@ -1234,3 +1234,16 @@ class TestNxosNetflowGlobalModule(TestNxosModule):
             for state in ("merged", "replaced", "rendered"):
                 result = self._fail(config=cfg, state=state)
                 self.assertIn("msg", result)
+
+    def test_nxos_netflow_global_whitespace_in_single_token_names_is_rejected(self):
+        for bad in ("NAME A", "NAME\tA", " NAME", "NAME "):
+            for cfg in (
+                dict(exporters=[dict(name=bad)]),
+                dict(records=[dict(name=bad)]),
+                dict(monitors=[dict(name=bad)]),
+                dict(monitors=[dict(name="MON1", exporters=[bad])]),
+                dict(exporters=[dict(name="E1", destination=dict(address="192.0.2.1", vrf=bad))]),
+            ):
+                for state in ("merged", "replaced", "overridden", "deleted", "rendered"):
+                    result = self._fail(config=cfg, state=state)
+                    self.assertIn("must be a single token without whitespace", result["msg"])

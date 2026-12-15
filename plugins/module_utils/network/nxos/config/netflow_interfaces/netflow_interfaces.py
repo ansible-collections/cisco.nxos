@@ -164,6 +164,18 @@ class NetflowInterfaces(ResourceModule):
                 msg="{0} must not contain newline characters".format(label),
             )
 
+    def _check_single_token(self, label, value):
+        self._check_no_newlines(label, value)
+        if not isinstance(value, str) or not value.strip():
+            self._module.fail_json(msg="{0} must not be empty".format(label))
+        if any(char.isspace() for char in value):
+            self._module.fail_json(
+                msg="{0} must be a single token without whitespace, got '{1}'".format(
+                    label,
+                    value,
+                ),
+            )
+
     def _slots(self, entries, strict):
         """Return {interface: {(protocol, direction): monitor}}.
 
@@ -178,6 +190,8 @@ class NetflowInterfaces(ResourceModule):
                 if not raw_name.strip():
                     self._module.fail_json(msg="interface name must not be empty")
             name = normalize_interface(raw_name)
+            if strict:
+                self._check_single_token("interface name", name)
             if strict and name in result:
                 self._module.fail_json(
                     msg="interface '{0}' is given more than once".format(name),
@@ -190,14 +204,10 @@ class NetflowInterfaces(ResourceModule):
         for item in items:
             monitor = item.get("monitor") or ""
             if strict:
-                self._check_no_newlines(
+                self._check_single_token(
                     "interface '{0}' flow_monitors.monitor".format(name),
                     monitor,
                 )
-                if not monitor.strip():
-                    self._module.fail_json(
-                        msg="interface '{0}' flow_monitors.monitor must not be empty".format(name),
-                    )
             slot = (item.get("protocol") or "ipv4", item["direction"])
             if strict and slot in slots:
                 self._module.fail_json(
