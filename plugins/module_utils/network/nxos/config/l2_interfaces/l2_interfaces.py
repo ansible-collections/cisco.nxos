@@ -7,7 +7,6 @@
 
 from __future__ import absolute_import, division, print_function
 
-
 __metaclass__ = type
 
 """
@@ -45,7 +44,6 @@ from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.utils.util
     vlan_list_to_range,
     vlan_range_to_dict,
 )
-
 
 MAX_PRIORITY = 224
 PRIORITY_STEP = 32
