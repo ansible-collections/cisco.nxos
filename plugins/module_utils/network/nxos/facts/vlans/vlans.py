@@ -224,7 +224,7 @@ class VlansFacts(object):
         orphans = sorted(set(monitors) - existing)
         if orphans:
             self._warn_orphan_flow_monitors(orphans)
-        return dict((vlan_id, monitors[vlan_id]) for vlan_id in monitors if vlan_id in existing)
+        return {vlan_id: monitors[vlan_id] for vlan_id in monitors if vlan_id in existing}
 
     def _collect_flow_monitors(self, run_cfg_output):
         monitors = {}

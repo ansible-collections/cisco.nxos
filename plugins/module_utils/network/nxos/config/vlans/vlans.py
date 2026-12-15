@@ -203,7 +203,7 @@ class Vlans(ConfigBase):
 
     @staticmethod
     def _format_flow_adds(adds, have, commands):
-        existing = set(vlan["vlan_id"] for vlan in have)
+        existing = {vlan["vlan_id"] for vlan in have}
         add_commands = []
         for vlan_id, lines in adds:
             # the block of a vlan that does not exist is not read back, the vlan is created
@@ -286,10 +286,10 @@ class Vlans(ConfigBase):
                         ", ".join(str(vlan_id) for vlan_id in missing),
                     ),
                 )
-            return dict((vlan_id, {}) for vlan_id in targets)
+            return {vlan_id: {} for vlan_id in targets}
         if state in ("merged", "rendered"):
-            return dict((vlan_id, None) for vlan_id in listed)
-        desired = dict((vlan_id, want_flows.get(vlan_id, {})) for vlan_id in listed)
+            return {vlan_id: None for vlan_id in listed}
+        desired = {vlan_id: want_flows.get(vlan_id, {}) for vlan_id in listed}
         if state == "overridden":
             for vlan in have:
                 desired.setdefault(vlan["vlan_id"], {})
@@ -370,7 +370,7 @@ class Vlans(ConfigBase):
             replaced_cmds = self.del_attribs(diff)
         cmds = []
         if replaced_cmds or merged_cmds or (overlay_cmds and not obj_in_have):
-            cmds += ["vlan %s" % str(want["vlan_id"])]
+            cmds += [VLAN_CMD % str(want["vlan_id"])]
             cmds += merged_cmds + replaced_cmds
         # global command, must follow the vlan sub-commands
         cmds += overlay_cmds
@@ -400,7 +400,7 @@ class Vlans(ConfigBase):
         # Add wanted vlans that don't exist on the device yet
         for w in want:
             if w["vlan_id"] not in existing_vlans:
-                new_vlan = ["vlan %s" % w["vlan_id"]]
+                new_vlan = [VLAN_CMD % w["vlan_id"]]
                 cmds.extend(new_vlan + self.add_commands(w))
                 cmds.extend(self.nve_overlay_commands(w["vlan_id"], w.get("nve_overlay"), None))
         return cmds
@@ -416,7 +416,7 @@ class Vlans(ConfigBase):
         overlay_cmds = self.nve_overlay_commands(w["vlan_id"], w.get("nve_overlay"), obj_in_have)
         cmds = self.set_commands(self._without_nve_overlay(w), have)
         if cmds or (overlay_cmds and not obj_in_have):
-            cmds.insert(0, "vlan %s" % str(w["vlan_id"]))
+            cmds.insert(0, VLAN_CMD % str(w["vlan_id"]))
         # global command, must follow the vlan sub-commands
         cmds.extend(overlay_cmds)
         return cmds
