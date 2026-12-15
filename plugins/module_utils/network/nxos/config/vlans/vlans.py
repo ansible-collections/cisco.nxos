@@ -245,6 +245,13 @@ class Vlans(ConfigBase):
                     vlan_id,
                 ),
             )
+        if any(char.isspace() for char in monitor):
+            self._module.fail_json(
+                msg="vlan {0}: flow_monitors[].monitor must be a single token without whitespace, got '{1}'".format(
+                    vlan_id,
+                    monitor,
+                ),
+            )
         if protocol in current:
             if current[protocol] != monitor:
                 self._module.fail_json(

@@ -1085,6 +1085,21 @@ class TestNxosVlansModule(TestNxosModule):
             result = self.execute_module(failed=True)
             self.assertIn("flow_monitors[].monitor must not be empty", result["msg"])
 
+    def test_flow_monitors_negative_embedded_whitespace_in_monitor(self):
+        self.prepare_flow()
+        for bad_monitor in ("MON A", "MON\tA", " MON4", "MON4 ", "\tMON4"):
+            for state in ("merged", "replaced", "overridden", "deleted", "rendered"):
+                with self.subTest(bad_monitor=bad_monitor, state=state):
+                    set_module_args(
+                        dict(
+                            config=[dict(vlan_id=3, flow_monitors=[dict(monitor=bad_monitor)])],
+                            state=state,
+                        ),
+                        ignore_provider_arg,
+                    )
+                    result = self.execute_module(failed=True)
+                    self.assertIn("must be a single token without whitespace", result["msg"])
+
     def test_vlan_name_line_breaks_rejected(self):
         self.prepare_flow()
         for bad_name in ("vlan3\nno vlan 1", "vlan3\rno vlan 1", "vlan3\n"):
