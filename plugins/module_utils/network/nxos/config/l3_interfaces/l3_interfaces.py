@@ -86,7 +86,7 @@ class L3_interfaces(ResourceModule):
         """Generate configuration commands to send based on
         want, have and desired state.
         """
-
+        self._validate_want(self.want)
         wantd = self.convert_list_to_dict(self.want)
         haved = self.convert_list_to_dict(self.have)
 
@@ -108,6 +108,31 @@ class L3_interfaces(ResourceModule):
         for k, want in wantd.items():
             self._compare(want=want, have=haved.pop(k, {}))
 
+    def _validate_want(self, want):
+        """Reject empty names, line breaks, and duplicate normalized interface names in desired config."""
+        seen = set()
+        for idx, entry in enumerate(want or []):
+            name = entry.get("name") or ""
+            if "\r" in name or "\n" in name:
+                self._module.fail_json(
+                    msg="config[%d].name must not contain line breaks." % idx,
+                )
+            if not name.strip():
+                self._module.fail_json(
+                    msg="config[%d].name must not be empty." % idx,
+                )
+            unnumbered = entry.get("unnumbered")
+            if isinstance(unnumbered, str) and ("\r" in unnumbered or "\n" in unnumbered):
+                self._module.fail_json(
+                    msg="config[%d].unnumbered must not contain line breaks." % idx,
+                )
+            norm_name = normalize_interface(name)
+            if norm_name in seen:
+                self._module.fail_json(
+                    msg="Duplicate interface '%s' in config." % norm_name,
+                )
+            seen.add(norm_name)
+
     def _compare(self, want, have):
         """Leverages the base class `compare()` method and
         populates the list of commands to be run by comparing
@@ -125,10 +150,23 @@ class L3_interfaces(ResourceModule):
         want_redirects = want.pop("ipv6_redirects", None)
         have_redirects = have.pop("ipv6_redirects", None)
         self.handle_redirects(want_redirects, have_redirects, "ipv6_redirects", pre_pop_want, name)
+        want_unnumbered = self._normalize_unnumbered(want.pop("unnumbered", None))
+        have_unnumbered = self._normalize_unnumbered(have.pop("unnumbered", None))
         self.compare(parsers=self.parsers, want=want, have=have)
+        # 'ip unnumbered' and 'ip address' replace each other on the device. Remove what is not
+        # wanted first and set 'ip unnumbered' after the addresses are removed.
+        if have_unnumbered and have_unnumbered != want_unnumbered and not want_unnumbered:
+            self.addcmd({"unnumbered": have_unnumbered}, "unnumbered", True)
         self._compare_complex_attrs(want, have)
+        if want_unnumbered and want_unnumbered != have_unnumbered:
+            self.addcmd({"unnumbered": want_unnumbered}, "unnumbered", False)
         if len(self.commands) != begin:
             self.commands.insert(begin, self._tmplt.render(want or have, "name", False))
+
+    @staticmethod
+    def _normalize_unnumbered(name):
+        """The device shows the interface of 'ip unnumbered' in its own case, compare normalized names."""
+        return normalize_interface(name) if name else None
 
     def convert_list_to_dict(self, data):
         def list_to_dict(dict_list, outer_key_priority):

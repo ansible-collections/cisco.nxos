@@ -1,0 +1,11 @@
+feature tacacs+
+feature ospf
+feature bgp
+feature pim
+feature udld
+feature interface-vlan
+feature vn-segment-vlan-based
+feature lacp
+feature vpc
+feature nv overlay
+feature password encryption aes
