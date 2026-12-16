@@ -40,5 +40,6 @@
           - result.changed == false
           - result.commands | length == 0
 
+  when: flow_supported | default(false)
   always:
     - ansible.builtin.include_tasks: _flow_teardown.yaml

@@ -138,5 +138,6 @@
               - no interface Vlan3902
           ignore_errors: true
 
+  when: flow_supported | default(false)
   always:
     - ansible.builtin.include_tasks: _flow_teardown.yaml

@@ -28,5 +28,6 @@
           - monitor: nfm_m4
             protocol: ipv4
 
+  when: flow_supported | default(false)
   always:
     - ansible.builtin.include_tasks: _flow_teardown.yaml
