@@ -43,6 +43,9 @@ from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.facts.evpn
 from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.facts.fc_interfaces.fc_interfaces import (
     Fc_interfacesFacts,
 )
+from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.facts.features.features import (
+    FeaturesFacts,
+)
 from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.facts.hostname.hostname import (
     HostnameFacts,
 )
@@ -104,6 +107,12 @@ from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.facts.ospf
 )
 from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.facts.prefix_lists.prefix_lists import (
     Prefix_listsFacts,
+)
+from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.facts.ptp_global.ptp_global import (
+    PtpGlobalFacts,
+)
+from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.facts.ptp_interfaces.ptp_interfaces import (
+    PtpInterfacesFacts,
 )
 from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.facts.route_maps.route_maps import (
     Route_mapsFacts,
@@ -172,6 +181,7 @@ NX_FACT_RESOURCE_SUBSETS = dict(
     logging_global=Logging_globalFacts,
     ntp_global=Ntp_globalFacts,
     nve_interface=Nve_interfaceFacts,
+    features=FeaturesFacts,
     snmp_server=Snmp_serverFacts,
     hostname=HostnameFacts,
     bgp_templates=Bgp_templatesFacts,
@@ -182,6 +192,8 @@ NX_FACT_RESOURCE_SUBSETS = dict(
     vpc=VpcFacts,
     evpn_vnis=Evpn_vnisFacts,
     igmp_snooping=IgmpSnoopingFacts,
+    ptp_global=PtpGlobalFacts,
+    ptp_interfaces=PtpInterfacesFacts,
 )
 MDS_FACT_RESOURCE_SUBSETS = dict(
     fc_interfaces=Fc_interfacesFacts,

@@ -8,6 +8,7 @@ available_network_resources:
   - bgp_neighbor_address_family
   - bgp_templates
   - evpn_vnis
+  - features
   - hostname
   - hsrp_interfaces
   - igmp_snooping
@@ -26,6 +27,8 @@ available_network_resources:
   - ospfv2
   - ospfv3
   - prefix_lists
+  - ptp_global
+  - ptp_interfaces
   - route_maps
   - snmp_server
   - static_routes
