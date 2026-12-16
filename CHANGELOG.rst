@@ -4,6 +4,36 @@ Cisco Nxos Collection Release Notes
 
 .. contents:: Topics
 
+v14.1.0
+=======
+
+Minor Changes
+-------------
+
+- nxos_features - new resource module to manage device features.
+- nxos_interfaces - add the ``medium`` and ``port_type`` options.
+- nxos_l3_interfaces - add the ``unnumbered`` option.
+- nxos_ptp_global - new resource module to manage the global PTP configuration.
+- nxos_ptp_interfaces - new resource module to manage the PTP configuration of interfaces.
+
+Bugfixes
+--------
+
+- Add missing NX-OS action plugin aliases for BGP templates and FC interfaces, and use the shared action plugin for the EVPN VNIs and NVE interface aliases.
+- Update nxos/config/vpc/vpc.py with the already existing `_edit_config_until_ready` call due to intermittent failures of it while using NXAPI in integration runs
+- nxos_interfaces - fix ``enabled`` being lost when the interface changes between L2 and L3 in the same task, the admin state command is now sent after the mode command.
+- nxos_interfaces - fix ``enabled`` sending ``shutdown`` or ``no shutdown`` on every run for an interface that is already in the wanted state but has no such line in the running config.
+- nxos_interfaces - fix state ``overridden`` sending ``shutdown`` on every run for unlisted interfaces that are already shut.
+- nxos_l3_interfaces - fix loopbacks reporting a change on every run for ``redirects`` and ``ipv6_redirects``, which the device does not store on loopbacks.
+- nxos_l3_interfaces - normalize interface names.
+
+New Modules
+-----------
+
+- nxos_features - Features resource module.
+- nxos_ptp_global - PTP global resource module.
+- nxos_ptp_interfaces - PTP interfaces resource module.
+
 v14.0.0
 =======
 
