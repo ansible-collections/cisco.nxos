@@ -111,6 +111,12 @@ from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.facts.pim_
 from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.facts.prefix_lists.prefix_lists import (
     Prefix_listsFacts,
 )
+from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.facts.ptp_global.ptp_global import (
+    PtpGlobalFacts,
+)
+from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.facts.ptp_interfaces.ptp_interfaces import (
+    PtpInterfacesFacts,
+)
 from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.facts.route_maps.route_maps import (
     Route_mapsFacts,
 )
@@ -190,6 +196,8 @@ NX_FACT_RESOURCE_SUBSETS = dict(
     vpc=VpcFacts,
     evpn_vnis=Evpn_vnisFacts,
     igmp_snooping=IgmpSnoopingFacts,
+    ptp_global=PtpGlobalFacts,
+    ptp_interfaces=PtpInterfacesFacts,
 )
 MDS_FACT_RESOURCE_SUBSETS = dict(
     fc_interfaces=Fc_interfacesFacts,

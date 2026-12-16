@@ -28,6 +28,8 @@ available_network_resources:
   - ospfv3
   - pim_global
   - prefix_lists
+  - ptp_global
+  - ptp_interfaces
   - route_maps
   - snmp_server
   - static_routes
