@@ -19,12 +19,12 @@ version_added: 14.1.0
 short_description: PTP interfaces resource module.
 description:
   - This module manages the Precision Time Protocol (PTP) configuration of the interfaces of Cisco NX-OS devices.
-  - The global PTP settings are managed by M(cisco.nxos.nxos_ptp_global).
+  - The global PTP settings are managed by C(cisco.nxos.nxos_ptp_global).
 notes:
   - Tested against NX-OS 10.6(4) on N9K-C93180YC-FX.
   - Unsupported for Cisco MDS.
-  - The PTP commands only exist when C(feature ptp) is enabled, use M(cisco.nxos.nxos_feature) for it.
-  - PTP can only be enabled on an interface when a PTP source address is configured, see M(cisco.nxos.nxos_ptp_global).
+  - The PTP commands only exist when C(feature ptp) is enabled, use C(cisco.nxos.nxos_feature) for it.
+  - PTP can only be enabled on an interface when a PTP source address is configured, see C(cisco.nxos.nxos_ptp_global).
     Every other PTP setting of an interface needs PTP to be enabled on the interface first, so I(enabled) must be C(true)
     for an interface with other settings, unless I(state) is C(merged) and the interface already has PTP.
   - C(no ptp) removes all the PTP settings of an interface, I(enabled=false) and the states I(deleted), I(replaced)

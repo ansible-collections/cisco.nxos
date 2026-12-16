@@ -18,7 +18,7 @@ Version added: 14.1.0
 Synopsis
 --------
 - This module manages the Precision Time Protocol (PTP) configuration of the interfaces of Cisco NX-OS devices.
-- The global PTP settings are managed by :ref:`cisco.nxos.nxos_ptp_global <cisco.nxos.nxos_ptp_global_module>`.
+- The global PTP settings are managed by ``cisco.nxos.nxos_ptp_global``.
 
 
 
@@ -600,8 +600,8 @@ Notes
 .. note::
    - Tested against NX-OS 10.6(4) on N9K-C93180YC-FX.
    - Unsupported for Cisco MDS.
-   - The PTP commands only exist when ``feature ptp`` is enabled, use :ref:`cisco.nxos.nxos_feature <cisco.nxos.nxos_feature_module>` for it.
-   - PTP can only be enabled on an interface when a PTP source address is configured, see :ref:`cisco.nxos.nxos_ptp_global <cisco.nxos.nxos_ptp_global_module>`. Every other PTP setting of an interface needs PTP to be enabled on the interface first, so *enabled* must be ``true`` for an interface with other settings, unless *state* is ``merged`` and the interface already has PTP.
+   - The PTP commands only exist when ``feature ptp`` is enabled, use ``cisco.nxos.nxos_feature`` for it.
+   - PTP can only be enabled on an interface when a PTP source address is configured, see ``cisco.nxos.nxos_ptp_global``. Every other PTP setting of an interface needs PTP to be enabled on the interface first, so *enabled* must be ``true`` for an interface with other settings, unless *state* is ``merged`` and the interface already has PTP.
    - ``no ptp`` removes all the PTP settings of an interface, *enabled=false* and the states *deleted*, *replaced* and *overridden* use it for an interface that is not configured with *enabled=true*.
    - NX-OS does not display a setting that has its default value in the running configuration. The default values are *role* ``dynamic``, *transport* ``ipv4``, *transmission* ``multicast``, *announce_interval* ``1``, *announce_timeout* ``3``, *sync_interval* ``-2`` and *delay_request_interval* ``0``, without a profile. The values with a profile are always displayed, also when they are equal to the default of the plain form. A setting that is given with its default value is removed from the device, and the facts only return the settings that the device displays.
    - NX-OS only removes a setting with a value when the ``no`` command carries a value, the module sends the value that is configured on the device.
