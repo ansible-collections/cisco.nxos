@@ -26,6 +26,7 @@ available_network_resources:
   - ospf_interfaces
   - ospfv2
   - ospfv3
+  - pim_global
   - prefix_lists
   - ptp_global
   - ptp_interfaces

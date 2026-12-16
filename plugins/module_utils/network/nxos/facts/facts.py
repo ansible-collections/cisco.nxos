@@ -105,6 +105,9 @@ from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.facts.ospf
 from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.facts.ospfv3.ospfv3 import (
     Ospfv3Facts,
 )
+from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.facts.pim_global.pim_global import (
+    PimGlobalFacts,
+)
 from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.facts.prefix_lists.prefix_lists import (
     Prefix_listsFacts,
 )
@@ -182,6 +185,7 @@ NX_FACT_RESOURCE_SUBSETS = dict(
     ntp_global=Ntp_globalFacts,
     nve_interface=Nve_interfaceFacts,
     features=FeaturesFacts,
+    pim_global=PimGlobalFacts,
     snmp_server=Snmp_serverFacts,
     hostname=HostnameFacts,
     bgp_templates=Bgp_templatesFacts,
