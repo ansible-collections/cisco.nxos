@@ -19,11 +19,11 @@ version_added: 14.1.0
 short_description: PTP global resource module.
 description:
   - This module manages the global Precision Time Protocol (PTP) configuration of Cisco NX-OS devices.
-  - The PTP settings of the interfaces are managed by M(cisco.nxos.nxos_ptp_interfaces).
+  - The PTP settings of the interfaces are managed by C(cisco.nxos.nxos_ptp_interfaces).
 notes:
   - Tested against NX-OS 10.6(4) on N9K-C93180YC-FX.
   - Unsupported for Cisco MDS.
-  - The PTP commands only exist when C(feature ptp) is enabled, use M(cisco.nxos.nxos_feature) for it.
+  - The PTP commands only exist when C(feature ptp) is enabled, use C(cisco.nxos.nxos_feature) for it.
     PTP on an interface needs I(source) to be configured first.
   - NX-OS does not display a setting that has its default value in the running configuration.
     The default values are I(domain) C(0), I(priority1) and I(priority2) C(255),

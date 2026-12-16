@@ -18,7 +18,7 @@ Version added: 13.1.0
 Synopsis
 --------
 - This module manages the Layer 2 VNIs configured under the ``evpn`` section (``vni <id> l2``) on Cisco NX-OS devices, with their route distinguisher and route targets.
-- It is the resource module counterpart of :ref:`cisco.nxos.nxos_evpn_vni <cisco.nxos.nxos_evpn_vni_module>`, which manages a single VNI per task.
+- It is the resource module counterpart of ``cisco.nxos.nxos_evpn_vni``, which manages a single VNI per task.
 
 
 

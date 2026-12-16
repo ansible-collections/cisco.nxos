@@ -18,7 +18,7 @@ Version added: 14.1.0
 Synopsis
 --------
 - This module manages the global Precision Time Protocol (PTP) configuration of Cisco NX-OS devices.
-- The PTP settings of the interfaces are managed by :ref:`cisco.nxos.nxos_ptp_interfaces <cisco.nxos.nxos_ptp_interfaces_module>`.
+- The PTP settings of the interfaces are managed by ``cisco.nxos.nxos_ptp_interfaces``.
 
 
 
@@ -758,7 +758,7 @@ Notes
 .. note::
    - Tested against NX-OS 10.6(4) on N9K-C93180YC-FX.
    - Unsupported for Cisco MDS.
-   - The PTP commands only exist when ``feature ptp`` is enabled, use :ref:`cisco.nxos.nxos_feature <cisco.nxos.nxos_feature_module>` for it. PTP on an interface needs *source* to be configured first.
+   - The PTP commands only exist when ``feature ptp`` is enabled, use ``cisco.nxos.nxos_feature`` for it. PTP on an interface needs *source* to be configured first.
    - NX-OS does not display a setting that has its default value in the running configuration. The default values are *domain* ``0``, *priority1* and *priority2* ``255``, *mean_path_delay* ``1000000000``, *correction_range.value* ``100000`` and *management* ``true``. A setting that is given with its default value is removed from the device, and the facts only return the settings that the device displays, so *management* is only returned as ``false``.
    - A setting that is given as ``false`` (for the flags) is removed from the device.
    - NX-OS only removes a setting with a value when the ``no`` command carries a value, the module sends the value that is configured on the device.
