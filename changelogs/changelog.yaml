@@ -919,6 +919,54 @@ releases:
         name: nxos_nve_interface
         namespace: ""
     release_date: "2026-11-12"
+  14.1.0:
+    changes:
+      bugfixes:
+        - Add missing NX-OS action plugin aliases for BGP templates and FC interfaces,
+          and use the shared action plugin for the EVPN VNIs and NVE interface aliases.
+        - Update nxos/config/vpc/vpc.py with the already existing `_edit_config_until_ready`
+          call due to intermittent failures of it while using NXAPI in integration runs
+        - nxos_interfaces - fix ``enabled`` being lost when the interface changes between
+          L2 and L3 in the same task, the admin state command is now sent after the
+          mode command.
+        - nxos_interfaces - fix ``enabled`` sending ``shutdown`` or ``no shutdown``
+          on every run for an interface that is already in the wanted state but has
+          no such line in the running config.
+        - nxos_interfaces - fix state ``overridden`` sending ``shutdown`` on every run
+          for unlisted interfaces that are already shut.
+        - nxos_l3_interfaces - fix loopbacks reporting a change on every run for ``redirects``
+          and ``ipv6_redirects``, which the device does not store on loopbacks.
+        - nxos_l3_interfaces - normalize interface names.
+      minor_changes:
+        - nxos_features - new resource module to manage device features.
+        - nxos_interfaces - add the ``medium`` and ``port_type`` options.
+        - nxos_l3_interfaces - add the ``unnumbered`` option.
+        - nxos_ptp_global - new resource module to manage the global PTP configuration.
+        - nxos_ptp_interfaces - new resource module to manage the PTP configuration
+          of interfaces.
+    fragments:
+      - action_plugin_aliases.yaml
+      - ci_retry_on_error.yaml
+      - docs_author_name_jorgen.yaml
+      - nxos_features.yaml
+      - nxos_interfaces_default_admin_state.yaml
+      - nxos_interfaces_medium_port_type.yaml
+      - nxos_l3_interfaces_idempotency.yaml
+      - nxos_l3_interfaces_unnumbered.yaml
+      - nxos_ptp_global_resource_module.yaml
+      - nxos_ptp_interfaces_resource_module.yaml
+      - nxos_vpc_waiter.yml
+    modules:
+      - description: Features resource module.
+        name: nxos_features
+        namespace: ""
+      - description: PTP global resource module.
+        name: nxos_ptp_global
+        namespace: ""
+      - description: PTP interfaces resource module.
+        name: nxos_ptp_interfaces
+        namespace: ""
+    release_date: "2026-12-16"
   2.0.0:
     changes:
       bugfixes:
