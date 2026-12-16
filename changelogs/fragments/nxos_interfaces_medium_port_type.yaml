@@ -1,3 +1,0 @@
----
-minor_changes:
-  - nxos_interfaces - add the ``medium`` and ``port_type`` options.
