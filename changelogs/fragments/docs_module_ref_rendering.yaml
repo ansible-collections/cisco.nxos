@@ -1,3 +1,3 @@
 ---
 doc_changes:
-  - Replace ``M(...)`` module cross-references in module descriptions and notes with ``C(...)`` so generated documentation renders cleanly on GitHub without raw ``:ref:`` markup.
+  - Fix module reference rendering in module documentation.
