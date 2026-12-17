@@ -484,7 +484,7 @@ class Bgp_globalTemplate(NetworkTemplate):
             "name": "graceful_restart",
             "getval": re.compile(
                 r"""
-                \s+no\s(?P<graceful_restart>graceful-restart)
+                \s+(?P<negate>no\s+)?(?P<graceful_restart>graceful-restart)
                 $""", re.VERBOSE,
             ),
             "setval": "graceful-restart",
@@ -492,7 +492,7 @@ class Bgp_globalTemplate(NetworkTemplate):
                 "vrfs": {
                     '{{ "vrf_" + vrf|d() }}': {
                         "graceful_restart": {
-                            "set": "{{ not graceful_restart }}",
+                            "set": "{{ False if negate is defined and negate else True }}",
                         },
                     },
                 },
