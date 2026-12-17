@@ -352,7 +352,7 @@ class Ospfv2Template(NetworkTemplate):
                 $""",
                 re.VERBOSE,
             ),
-            "setval": "graceful-restart helper-disable",
+            "setval": "graceful-restart grace-period {{ graceful_restart.grace_period }}",
             "result": {
                 "vrfs": {
                     '{{ "vrf_" + vrf|d() }}': {
