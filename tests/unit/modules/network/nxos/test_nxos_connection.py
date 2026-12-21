@@ -86,3 +86,42 @@ class TestNxosConnectionCache(TestCase):
         self.assertEqual(nxos._DEVICE_CONNECTIONS, {"/tmp/socket-a": cached_connection})
         connection_mock.assert_called_once_with("/tmp/socket-a")
         cli_mock.assert_called_once_with(first_module)
+
+    @patch.object(nxos, "HttpApi")
+    @patch.object(nxos, "Connection")
+    def test_get_connection_caches_nxapi_connections_by_socket_path(
+        self,
+        connection_mock,
+        httpapi_mock,
+    ):
+        module_a = SimpleNamespace(_socket_path="/tmp/nxapi-socket-a")
+        module_b = SimpleNamespace(_socket_path="/tmp/nxapi-socket-b")
+        proxy_a = MagicMock()
+        proxy_b = MagicMock()
+        proxy_a.get_capabilities.return_value = '{"network_api": "nxapi"}'
+        proxy_b.get_capabilities.return_value = '{"network_api": "nxapi"}'
+        connection_mock.side_effect = [proxy_a, proxy_b]
+        connection_a = MagicMock()
+        connection_b = MagicMock()
+        httpapi_mock.side_effect = [connection_a, connection_b]
+
+        result_a = nxos.get_connection(module_a)
+        result_b = nxos.get_connection(module_b)
+
+        self.assertIs(result_a, connection_a)
+        self.assertIs(result_b, connection_b)
+        self.assertEqual(
+            nxos._DEVICE_CONNECTIONS,
+            {
+                "/tmp/nxapi-socket-a": connection_a,
+                "/tmp/nxapi-socket-b": connection_b,
+            },
+        )
+        self.assertEqual(
+            connection_mock.call_args_list,
+            [call("/tmp/nxapi-socket-a"), call("/tmp/nxapi-socket-b")],
+        )
+        self.assertEqual(
+            httpapi_mock.call_args_list,
+            [call(module_a), call(module_b)],
+        )
