@@ -8,7 +8,7 @@ cisco.nxos.nxos_pim_global
 **PIM global resource module.**
 
 
-Version added: 14.1.0
+Version added: 14.2.0
 
 .. contents::
    :local:

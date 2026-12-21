@@ -18,7 +18,7 @@ description:
     of a device running Cisco NX-OS, the C(ip pim) commands of the global configuration.
   - It covers the SSM range, the static RP addresses and the anycast RP sets, together with a few
     simple global options.
-version_added: 14.1.0
+version_added: 14.2.0
 author:
   - Jørgen Spange (@jorgenspange)
 notes:
