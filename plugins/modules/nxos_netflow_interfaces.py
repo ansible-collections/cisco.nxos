@@ -15,7 +15,7 @@ __metaclass__ = type
 
 DOCUMENTATION = """
 module: nxos_netflow_interfaces
-version_added: 14.1.0
+version_added: 14.2.0
 short_description: NetFlow interfaces resource module.
 description:
   - This module manages the assignment of flow monitors to the interfaces of Cisco NX-OS devices.

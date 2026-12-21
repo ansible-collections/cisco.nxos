@@ -8,7 +8,7 @@ cisco.nxos.nxos_netflow_interfaces
 **NetFlow interfaces resource module.**
 
 
-Version added: 14.1.0
+Version added: 14.2.0
 
 .. contents::
    :local:

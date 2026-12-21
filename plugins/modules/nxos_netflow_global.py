@@ -15,7 +15,7 @@ __metaclass__ = type
 
 DOCUMENTATION = """
 module: nxos_netflow_global
-version_added: 14.1.0
+version_added: 14.2.0
 short_description: NetFlow global resource module.
 description:
   - This module manages the global NetFlow configuration of Cisco NX-OS devices, the flow exporters,
