@@ -1,3 +1,0 @@
----
-minor_changes:
-  - nxos_ptp_interfaces - new resource module to manage the PTP configuration of interfaces.
