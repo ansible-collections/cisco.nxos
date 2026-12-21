@@ -1,0 +1,5 @@
+---
+bugfixes:
+  - nxos action plugin - remove stray ``%s`` placeholders from ``nxos_install_os`` debug and ``nxos_gir`` warning f-strings.
+trivial:
+  - Split ``ActionModule.run`` in ``plugins/action/nxos.py`` into smaller helper methods to reduce cognitive complexity.
