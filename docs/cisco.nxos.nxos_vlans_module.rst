@@ -29,12 +29,12 @@ Parameters
 
     <table  border=0 cellpadding=0 class="documentation-table">
         <tr>
-            <th colspan="2">Parameter</th>
+            <th colspan="3">Parameter</th>
             <th>Choices/<font color="blue">Defaults</font></th>
             <th width="100%">Comments</th>
         </tr>
             <tr>
-                <td colspan="2">
+                <td colspan="3">
                     <div class="ansibleOptionAnchor" id="parameter-"></div>
                     <b>config</b>
                     <a class="ansibleOptionLink" href="#parameter-" title="Permalink to this option"></a>
@@ -51,7 +51,7 @@ Parameters
             </tr>
                                 <tr>
                     <td class="elbow-placeholder"></td>
-                <td colspan="1">
+                <td colspan="2">
                     <div class="ansibleOptionAnchor" id="parameter-"></div>
                     <b>enabled</b>
                     <a class="ansibleOptionLink" href="#parameter-" title="Permalink to this option"></a>
@@ -71,7 +71,67 @@ Parameters
             </tr>
             <tr>
                     <td class="elbow-placeholder"></td>
+                <td colspan="2">
+                    <div class="ansibleOptionAnchor" id="parameter-"></div>
+                    <b>flow_monitors</b>
+                    <a class="ansibleOptionLink" href="#parameter-" title="Permalink to this option"></a>
+                    <div style="font-size: small">
+                        <span style="color: purple">list</span>
+                         / <span style="color: purple">elements=dictionary</span>
+                    </div>
+                    <div style="font-style: italic; font-size: small; color: darkgreen">added in 14.1.0</div>
+                </td>
+                <td>
+                </td>
+                <td>
+                        <div>NetFlow monitors applied to the VLAN in the input direction (<code>vlan configuration</code>).</div>
+                        <div>Only one monitor per protocol is allowed; with <em>state</em> <code>merged</code>, specifying a different monitor for a protocol removes the existing one first, while omitted protocols are preserved.</div>
+                        <div>With <em>state</em> <code>replaced</code> or <code>overridden</code>, monitors that are not listed are removed.</div>
+                </td>
+            </tr>
+                                <tr>
+                    <td class="elbow-placeholder"></td>
+                    <td class="elbow-placeholder"></td>
                 <td colspan="1">
+                    <div class="ansibleOptionAnchor" id="parameter-"></div>
+                    <b>monitor</b>
+                    <a class="ansibleOptionLink" href="#parameter-" title="Permalink to this option"></a>
+                    <div style="font-size: small">
+                        <span style="color: purple">string</span>
+                         / <span style="color: red">required</span>
+                    </div>
+                </td>
+                <td>
+                </td>
+                <td>
+                        <div>Flow monitor name (must reference a monitor with an exporter).</div>
+                </td>
+            </tr>
+            <tr>
+                    <td class="elbow-placeholder"></td>
+                    <td class="elbow-placeholder"></td>
+                <td colspan="1">
+                    <div class="ansibleOptionAnchor" id="parameter-"></div>
+                    <b>protocol</b>
+                    <a class="ansibleOptionLink" href="#parameter-" title="Permalink to this option"></a>
+                    <div style="font-size: small">
+                        <span style="color: purple">string</span>
+                    </div>
+                </td>
+                <td>
+                        <ul style="margin: 0; padding: 0"><b>Choices:</b>
+                                    <li><div style="color: blue"><b>ipv4</b>&nbsp;&larr;</div></li>
+                                    <li>ipv6</li>
+                        </ul>
+                </td>
+                <td>
+                        <div>Monitor protocol, mapping to <code>ip flow monitor</code> or <code>ipv6 flow monitor</code>.</div>
+                </td>
+            </tr>
+
+            <tr>
+                    <td class="elbow-placeholder"></td>
+                <td colspan="2">
                     <div class="ansibleOptionAnchor" id="parameter-"></div>
                     <b>mapped_vni</b>
                     <a class="ansibleOptionLink" href="#parameter-" title="Permalink to this option"></a>
@@ -87,7 +147,7 @@ Parameters
             </tr>
             <tr>
                     <td class="elbow-placeholder"></td>
-                <td colspan="1">
+                <td colspan="2">
                     <div class="ansibleOptionAnchor" id="parameter-"></div>
                     <b>mode</b>
                     <a class="ansibleOptionLink" href="#parameter-" title="Permalink to this option"></a>
@@ -107,7 +167,7 @@ Parameters
             </tr>
             <tr>
                     <td class="elbow-placeholder"></td>
-                <td colspan="1">
+                <td colspan="2">
                     <div class="ansibleOptionAnchor" id="parameter-"></div>
                     <b>name</b>
                     <a class="ansibleOptionLink" href="#parameter-" title="Permalink to this option"></a>
@@ -123,7 +183,7 @@ Parameters
             </tr>
             <tr>
                     <td class="elbow-placeholder"></td>
-                <td colspan="1">
+                <td colspan="2">
                     <div class="ansibleOptionAnchor" id="parameter-"></div>
                     <b>nve_overlay</b>
                     <a class="ansibleOptionLink" href="#parameter-" title="Permalink to this option"></a>
@@ -147,7 +207,7 @@ Parameters
             </tr>
             <tr>
                     <td class="elbow-placeholder"></td>
-                <td colspan="1">
+                <td colspan="2">
                     <div class="ansibleOptionAnchor" id="parameter-"></div>
                     <b>state</b>
                     <a class="ansibleOptionLink" href="#parameter-" title="Permalink to this option"></a>
@@ -167,7 +227,7 @@ Parameters
             </tr>
             <tr>
                     <td class="elbow-placeholder"></td>
-                <td colspan="1">
+                <td colspan="2">
                     <div class="ansibleOptionAnchor" id="parameter-"></div>
                     <b>vlan_id</b>
                     <a class="ansibleOptionLink" href="#parameter-" title="Permalink to this option"></a>
@@ -185,7 +245,7 @@ Parameters
             </tr>
 
             <tr>
-                <td colspan="2">
+                <td colspan="3">
                     <div class="ansibleOptionAnchor" id="parameter-"></div>
                     <b>running_config</b>
                     <a class="ansibleOptionLink" href="#parameter-" title="Permalink to this option"></a>
@@ -199,11 +259,12 @@ Parameters
                         <div>This option is used only with state <em>parsed</em>.</div>
                         <div>The value of this option should be the output received from the NX-OS device by executing the commands <b>show vlans | json-pretty</b>, <b>show running-config | section ^vlan</b> and, optionally, <b>show running-config | include nve-overlay</b> in order and delimited by a line.</div>
                         <div>The output of the last command is only needed to parse the <em>nve_overlay</em> option.</div>
+                        <div>The flow monitors are read from the <code>vlan configuration</code> blocks in the output of <b>show running-config | section ^vlan</b>.</div>
                         <div>The state <em>parsed</em> reads the configuration from <code>running_config</code> option and transforms it into Ansible structured data as per the resource module&#x27;s argspec and the value is then returned in the <em>parsed</em> key within the result.</div>
                 </td>
             </tr>
             <tr>
-                <td colspan="2">
+                <td colspan="3">
                     <div class="ansibleOptionAnchor" id="parameter-"></div>
                     <b>state</b>
                     <a class="ansibleOptionLink" href="#parameter-" title="Permalink to this option"></a>
@@ -238,6 +299,8 @@ Notes
    - Tested against NXOS 7.3.(0)D1(1) on VIRL
    - Tested against NX-OS 10.6(4) on N9K-C93180YC-FX
    - Unsupported for Cisco MDS
+   - *flow_monitors* requires ``feature netflow`` and only manages ``input`` monitors; egress NetFlow requires the ``egr-netflow`` TCAM region. A monitor applied to a VLAN cannot also be applied to an L3 interface.
+   - *flow_monitors* only manages the ``ip flow monitor`` and ``ipv6 flow monitor`` lines of ``vlan configuration``, preserving other lines such as IGMP snooping. ``nxos_igmp_snooping`` removes the whole block with *state* ``deleted`` or ``overridden``, including these lines.
 
 
 
@@ -300,6 +363,36 @@ Examples
     #   name L3VNI_TENANT1
     #   vn-segment 50001
     # system vlan nve-overlay id 3801
+
+
+    # Using merged to apply a flow monitor to a vlan
+
+    # Before state:
+    # -------------
+    # vlan 100
+
+    - name: Apply flow monitors to the vlan.
+      cisco.nxos.nxos_vlans:
+        config:
+          - vlan_id: 100
+            flow_monitors:
+              - monitor: MONITOR_V4
+              - monitor: MONITOR_V6
+                protocol: ipv6
+        state: merged
+
+    # Commands sent:
+    # --------------
+    # vlan configuration 100
+    # ip flow monitor MONITOR_V4 input
+    # ipv6 flow monitor MONITOR_V6 input
+
+    # After state:
+    # ------------
+    # vlan 100
+    # vlan configuration 100
+    #   ip flow monitor MONITOR_V4 input
+    #   ipv6 flow monitor MONITOR_V6 input
 
 
     # Using replaced
