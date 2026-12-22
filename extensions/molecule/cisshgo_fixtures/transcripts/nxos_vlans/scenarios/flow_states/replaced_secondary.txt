@@ -1,0 +1,7 @@
+vlan 1,3,4
+vlan 3
+  name test-vlan3
+vlan configuration 3
+  ip flow monitor MON4 input
+vlan configuration 4
+  ip flow monitor MON4 input
