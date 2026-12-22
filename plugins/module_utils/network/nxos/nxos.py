@@ -59,20 +59,21 @@ except ImportError:
     HAS_YAML = False
 
 
-_DEVICE_CONNECTION = None
+_DEVICE_CONNECTIONS = {}
 
 
 def get_connection(module):
-    global _DEVICE_CONNECTION
-    if not _DEVICE_CONNECTION:
-        connection_proxy = Connection(module._socket_path)
+    socket_path = module._socket_path
+
+    if socket_path not in _DEVICE_CONNECTIONS:
+        connection_proxy = Connection(socket_path)
         cap = json.loads(connection_proxy.get_capabilities())
         if cap["network_api"] == "cliconf":
             conn = Cli(module)
         elif cap["network_api"] == "nxapi":
             conn = HttpApi(module)
-        _DEVICE_CONNECTION = conn
-    return _DEVICE_CONNECTION
+        _DEVICE_CONNECTIONS[socket_path] = conn
+    return _DEVICE_CONNECTIONS[socket_path]
 
 
 class Cli:
