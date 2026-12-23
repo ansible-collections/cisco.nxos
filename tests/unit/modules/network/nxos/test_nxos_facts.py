@@ -235,6 +235,37 @@ class TestNxosFactsModule(TestNxosModule):
         self.assertIn("2001:db8::1/64", interfaces_obj.facts["all_ipv6_addresses"])
         self.assertIn("2001:db8::2/64", interfaces_obj.facts["all_ipv6_addresses"])
 
+    def test_nxos_facts_ipv6_interface_missing_from_interfaces(self):
+        """An L3 VNI is listed in show ipv6 interface but not in show interface."""
+        from unittest.mock import MagicMock
+
+        from ansible_collections.cisco.nxos.plugins.module_utils.network.nxos.facts.legacy.base import (
+            Interfaces,
+        )
+
+        module = MagicMock()
+        interfaces_obj = Interfaces(module)
+        interfaces_obj.facts = {
+            "interfaces": {
+                "Vlan100": {"state": "up", "macaddress": "5254.0014.c104", "mtu": "9216"},
+            },
+            "all_ipv4_addresses": [],
+            "all_ipv6_addresses": [],
+        }
+
+        ipv6_data = {
+            "TABLE_intf": {
+                "ROW_intf": [
+                    {"intf-name": "vni30000", "addr": "2001:db8:30::1/64"},
+                    {"intf-name": "Vlan100", "addr": "2001:db8:100::1/64"},
+                ],
+            },
+        }
+        interfaces_obj.populate_structured_ipv6_interfaces(ipv6_data)
+        self.assertNotIn("vni30000", interfaces_obj.facts["interfaces"])
+        self.assertIn("ipv6", interfaces_obj.facts["interfaces"]["Vlan100"])
+        self.assertEqual(interfaces_obj.facts["all_ipv6_addresses"], ["2001:db8:100::1/64"])
+
     def test_parse_interfaces_admin_preamble_before_interface(self):
         """Regression for 8-slot chassis show interface text with admin line first.
 
