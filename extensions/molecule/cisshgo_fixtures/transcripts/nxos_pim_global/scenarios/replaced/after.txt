@@ -1,0 +1,4 @@
+ip pim rp-address 192.0.2.1 group-list 239.255.250.0/24
+ip pim register-rate-limit 100
+ip pim anycast-rp 192.0.2.10 192.0.2.11
+ip pim rp-address 192.0.2.5 group-list 239.255.253.0/24

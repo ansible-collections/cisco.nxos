@@ -1,0 +1,11 @@
+devices:
+  - scenario: nxos-pim-global-gathered
+    count: 1
+  - scenario: nxos-pim-global-merged
+    count: 1
+  - scenario: nxos-pim-global-replaced
+    count: 1
+  - scenario: nxos-pim-global-overridden
+    count: 1
+  - scenario: nxos-pim-global-deleted
+    count: 1

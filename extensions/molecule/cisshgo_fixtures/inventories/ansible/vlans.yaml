@@ -57,3 +57,23 @@ all:
           hosts:
             cisshgo-vlans-nve-overlay-duplicate:
               ansible_port: 10011
+        nxos_vlans_flow_gathered:
+          hosts:
+            cisshgo-vlans-flow-gathered:
+              ansible_port: 10012
+        nxos_vlans_flow_merged:
+          hosts:
+            cisshgo-vlans-flow-merged:
+              ansible_port: 10013
+        nxos_vlans_flow_replaced:
+          hosts:
+            cisshgo-vlans-flow-replaced:
+              ansible_port: 10014
+        nxos_vlans_flow_overridden:
+          hosts:
+            cisshgo-vlans-flow-overridden:
+              ansible_port: 10015
+        nxos_vlans_flow_deleted:
+          hosts:
+            cisshgo-vlans-flow-deleted:
+              ansible_port: 10016
