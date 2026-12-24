@@ -119,6 +119,68 @@ class TestNxosOspfv2Module(TestNxosModule):
         result = self.execute_module(changed=True)
         self.assertEqual(set(result["commands"]), set(commands))
 
+    def test_nxos_ospfv2_graceful_restart_merged(self):
+        # test merged for config->processes->graceful_restart
+        self.get_config.return_value = dedent(
+            """\
+            router ospf 100
+              no graceful-restart
+            """,
+        )
+        set_module_args(
+            dict(
+                config=dict(
+                    processes=[
+                        dict(
+                            process_id="100",
+                            graceful_restart=dict(grace_period=50, helper_disable=True),
+                        ),
+                    ],
+                ),
+                state="merged",
+            ),
+            ignore_provider_arg,
+        )
+        commands = [
+            "router ospf 100",
+            "graceful-restart grace-period 50",
+            "graceful-restart helper-disable",
+        ]
+        result = self.execute_module(changed=True)
+        self.assertEqual(set(result["commands"]), set(commands))
+
+    def test_nxos_ospfv2_graceful_restart_replaced(self):
+        # test replaced for config->processes->graceful_restart
+        self.get_config.return_value = dedent(
+            """\
+            router ospf 100
+              graceful-restart grace-period 50
+              graceful-restart helper-disable
+            router ospf 200
+            """,
+        )
+        set_module_args(
+            dict(
+                config=dict(
+                    processes=[
+                        dict(
+                            process_id="100",
+                            graceful_restart=dict(grace_period=10),
+                        ),
+                    ],
+                ),
+                state="replaced",
+            ),
+            ignore_provider_arg,
+        )
+        commands = [
+            "router ospf 100",
+            "graceful-restart grace-period 10",
+            "no graceful-restart helper-disable",
+        ]
+        result = self.execute_module(changed=True)
+        self.assertEqual(set(result["commands"]), set(commands))
+
     def test_nxos_ospfv2_merged_idempotent(self):
         self.get_config.return_value = dedent(
             """\
