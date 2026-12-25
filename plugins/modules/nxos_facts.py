@@ -61,7 +61,7 @@ options:
       C(l2_interfaces), C(lldp_global), C(acls), C(acl_interfaces), C(ospfv2), C(ospfv3), C(ospf_interfaces),
       C(bgp_global), C(bgp_address_family), C(route_maps), C(prefix_lists), C(logging_global), C(ntp_global),
       C(snmp_server), C(hostname), C(nve_interface), C(evpn_vnis), C(igmp_snooping), C(features),
-      C(ptp_global), C(ptp_interfaces), C(netflow_global), C(netflow_interfaces).
+      C(ptp_global), C(ptp_interfaces), C(pim_global), C(netflow_global), C(netflow_interfaces).
     required: false
     type: list
     elements: str
