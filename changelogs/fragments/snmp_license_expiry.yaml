@@ -1,0 +1,3 @@
+---
+bugfixes:
+  - nxos_snmp_server - Fix gathering of the ``license notify-license-expiry`` trap, which made the task never idempotent.

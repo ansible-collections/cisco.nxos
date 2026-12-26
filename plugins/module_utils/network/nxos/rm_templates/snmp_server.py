@@ -676,7 +676,7 @@ class Snmp_serverTemplate(NetworkTemplate):
                 r"""
                 ^snmp-server\senable
                 \straps
-                \slicense\s(?P<notify_license_expiry>notify_license_expiry)
+                \slicense\s(?P<notify_license_expiry>notify-license-expiry)
                 $""", re.VERBOSE,
             ),
             "setval": "snmp-server enable traps license notify-license-expiry",
