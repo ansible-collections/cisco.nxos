@@ -1612,3 +1612,27 @@ priv des 482A1501F49C1EAC8FA75840E7ACAF820FCB localizedV2key
         ]
         result = self.execute_module(changed=True)
         self.assertEqual(set(result["commands"]), set(commands))
+
+    def test_nxos_snmp_server_license_expiry_idempotent(self):
+        self.get_config.return_value = dedent(
+            """\
+            snmp-server enable traps license notify-license-expiry
+            snmp-server enable traps license notify-license-expiry-warning
+            """,
+        )
+        license_traps = dict(notify_license_expiry=True, notify_license_expiry_warning=True)
+        set_module_args(
+            dict(config=dict(traps=dict(license=license_traps)), state="merged"),
+            ignore_provider_arg,
+        )
+        result = self.execute_module(changed=False)
+        self.assertEqual(result["commands"], [])
+
+    def test_nxos_snmp_server_license_expiry_deleted(self):
+        self.get_config.return_value = "snmp-server enable traps license notify-license-expiry\n"
+        set_module_args(dict(state="deleted"), ignore_provider_arg)
+        result = self.execute_module(changed=True)
+        self.assertEqual(
+            result["commands"],
+            ["no snmp-server enable traps license notify-license-expiry"],
+        )
