@@ -1286,7 +1286,6 @@ class TestNxosBgpGlobalModule(TestNxosModule):
         result = self.execute_module(changed=False)
         self.assertEqual(sorted(result["rendered"]), sorted(rendered))
 
-
     def test_nxos_bgp_global_parsed_ignores_bmp_server_block(self):
         run_cfg = dedent(
             """\
