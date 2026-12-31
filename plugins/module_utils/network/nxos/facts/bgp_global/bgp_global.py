@@ -99,31 +99,53 @@ class Bgp_globalFacts(object):
         cur_nbr = {}
         in_template_cxt = False
         cur_template = {}
+        in_bmp_cxt = False
+        cur_bmp = {}
+        filtered = []
 
         for x in data:
+            stripped = x.strip()
             cur_indent = len(x) - len(x.lstrip())
 
+            # Skip bmp-server blocks because nxos_bgp_global does not manage them
+            # and their sub-commands (such as `vrf` or `shutdown`) collide with
+            # BGP global/VRF parsers.
+            if stripped == "bmp-server" or stripped.startswith("bmp-server "):
+                in_bmp_cxt = True
+                cur_bmp["indent"] = cur_indent
+                in_nbr_cxt = False
+                in_template_cxt = False
+                continue
+            elif in_bmp_cxt:
+                if not stripped or cur_indent > cur_bmp["indent"]:
+                    continue
+                in_bmp_cxt = False
+
+            line = x
+
             # Prepend all template peer lines with the template name
-            if x.strip().startswith("template peer"):
+            if stripped.startswith("template peer"):
                 in_template_cxt = True
                 cur_template["template"] = x
                 cur_template["indent"] = cur_indent
             elif cur_template and (cur_indent <= cur_template["indent"]):
                 in_template_cxt = False
             elif in_template_cxt:
-                data[data.index(x)] = cur_template["template"] + " " + x.strip()
+                line = cur_template["template"] + " " + stripped
 
             # Prepend all neighbor lines with the neighbor address
-            if x.strip().startswith("neighbor"):
+            if stripped.startswith("neighbor"):
                 in_nbr_cxt = True
                 cur_nbr["nbr"] = x
                 cur_nbr["indent"] = cur_indent
             elif cur_nbr and (cur_indent <= cur_nbr["indent"]):
                 in_nbr_cxt = False
             elif in_nbr_cxt:
-                data[data.index(x)] = cur_nbr["nbr"] + " " + x.strip()
+                line = cur_nbr["nbr"] + " " + stripped
 
-        return "\n".join(data)
+            filtered.append(line)
+
+        return "\n".join(filtered)
 
     def _post_parse(self, obj):
         """Converts the intermediate data structure
