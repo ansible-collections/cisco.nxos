@@ -1,0 +1,3 @@
+---
+bugfixes:
+  - nxos_bgp_global - ignore ``bmp-server`` configuration blocks so sub-commands such as ``vrf`` are not parsed as BGP VRFs (https://github.com/ansible-collections/cisco.nxos/issues/825).

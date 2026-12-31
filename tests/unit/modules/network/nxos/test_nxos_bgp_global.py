@@ -1285,3 +1285,131 @@ class TestNxosBgpGlobalModule(TestNxosModule):
         ]
         result = self.execute_module(changed=False)
         self.assertEqual(sorted(result["rendered"]), sorted(rendered))
+
+    def test_nxos_bgp_global_parsed_ignores_bmp_server_block(self):
+        run_cfg = dedent(
+            """\
+            router bgp 65000
+              bmp-server 1
+                description bmp-server
+                address 192.0.2.10 port 5000
+                initial-refresh delay 100
+                initial-delay 120
+                stats-reporting-period 50
+                vrf management
+                shutdown
+              bmp-server 2
+                vrf monitoring
+              router-id 192.0.2.1
+              neighbor 192.0.2.2
+                remote-as 65001
+                bmp-activate-server 1
+              vrf prod
+                router-id 198.51.100.1
+            """,
+        )
+        self.get_config.return_value = ""
+        self.cfg_get_config.return_value = ""
+
+        set_module_args(
+            dict(
+                running_config=run_cfg,
+                state="parsed",
+            ),
+            ignore_provider_arg,
+        )
+
+        parsed = {
+            "as_number": "65000",
+            "router_id": "192.0.2.1",
+            "neighbors": [
+                {
+                    "neighbor_address": "192.0.2.2",
+                    "remote_as": "65001",
+                    "bmp_activate_server": 1,
+                },
+            ],
+            "vrfs": [
+                {
+                    "vrf": "prod",
+                    "router_id": "198.51.100.1",
+                },
+            ],
+        }
+
+        result = self.execute_module(changed=False)
+        self.assertEqual(result["parsed"], parsed)
+
+    def test_nxos_bgp_global_replaced_with_bmp_server_vrf(self):
+        run_cfg = dedent(
+            """\
+            router bgp 65000
+              bmp-server 1
+                description bmp-server
+                address 192.0.2.10 port 5000
+                initial-refresh delay 100
+                initial-delay 120
+                stats-reporting-period 50
+                vrf management
+              address-family ipv4 unicast
+              neighbor 192.0.2.2
+                remote-as 65001
+                address-family ipv4 unicast
+            """,
+        )
+        self.get_config.return_value = run_cfg
+        self.cfg_get_config.return_value = run_cfg
+
+        set_module_args(
+            dict(
+                config=dict(
+                    as_number="65000",
+                    enforce_first_as=True,
+                    neighbors=[
+                        dict(
+                            neighbor_address="192.0.2.2",
+                            remote_as="65001",
+                        ),
+                    ],
+                ),
+                state="replaced",
+            ),
+            ignore_provider_arg,
+        )
+
+        result = self.execute_module(changed=True)
+        self.assertEqual(
+            result["commands"],
+            [
+                "router bgp 65000",
+                "enforce-first-as",
+            ],
+        )
+
+    def test_nxos_bgp_global_deleted_preserves_global_neighbor_af_after_bmp_server(self):
+        run_cfg = dedent(
+            """\
+            router bgp 65000
+              bmp-server 1
+                vrf management
+              neighbor 192.0.2.2
+                remote-as 65001
+                address-family ipv4 unicast
+            """,
+        )
+        self.get_config.return_value = run_cfg
+        self.cfg_get_config.return_value = run_cfg
+
+        set_module_args(
+            dict(
+                config=dict(as_number="65000"),
+                state="deleted",
+            ),
+            ignore_provider_arg,
+        )
+
+        result = self.execute_module(failed=True)
+        self.assertIn(
+            "Neighbor 192.0.2.2 has address-family configurations.",
+            result["msg"],
+        )

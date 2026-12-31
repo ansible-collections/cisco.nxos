@@ -363,20 +363,43 @@ class Bgp_global(ResourceModule):
         data = self._get_config().split("\n")
         cur_nbr = None
         cur_vrf = None
+        vrf_indent = None
+        in_bmp_cxt = False
+        bmp_indent = None
         gbl_data = set()
         vrf_data = {}
 
         for x in data:
-            # No need to prepend template lines as each line is checked for keyword highlighting
-            if x.strip().startswith("vrf"):
+            stripped = x.strip()
+            if not stripped:
+                continue
+            cur_indent = len(x) - len(x.lstrip())
+
+            if stripped == "bmp-server" or stripped.startswith("bmp-server "):
+                in_bmp_cxt = True
+                bmp_indent = cur_indent
                 cur_nbr = None
-                cur_vrf = x.split(" ")[-1]
+                if vrf_indent is not None and cur_indent <= vrf_indent:
+                    cur_vrf = None
+                    vrf_indent = None
+                continue
+            if in_bmp_cxt:
+                if cur_indent <= bmp_indent:
+                    in_bmp_cxt = False
+                else:
+                    continue
+
+            # No need to prepend template lines as each line is checked for keyword highlighting
+            if stripped.startswith("vrf"):
+                cur_nbr = None
+                cur_vrf = stripped.split(" ")[-1]
+                vrf_indent = cur_indent
                 vrf_data[cur_vrf] = {"nbrs": set(), "has_af": False}
 
-            elif x.strip().startswith("neighbor"):
-                cur_nbr = x.split(" ")[-1]
+            elif stripped.startswith("neighbor"):
+                cur_nbr = stripped.split(" ")[-1]
 
-            elif x.strip().startswith("address-family"):
+            elif stripped.startswith("address-family"):
                 if cur_nbr:
                     if cur_vrf:
                         vrf_data[cur_vrf]["nbrs"].add(cur_nbr)
